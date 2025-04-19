@@ -1,7 +1,14 @@
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        'surface': "#161616",
+        'surface-variant': "#222222",
+        'on-surface-container' : "#333333",
+        'cyan-accent' : "#00D0DF",
+      },
+    },
   },
   plugins: [],
 };
