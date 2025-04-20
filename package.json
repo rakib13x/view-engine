@@ -1,7 +1,7 @@
 {
-  "name": "landing-page",
-  "version": "0.1.0",
-  "description": "Template landing page site using React with Tailwind",
+  "name": "truevision",
+  "version": "0.0.0",
+  "description": "3D vision of your new home",
   "keywords": [
     "css",
     "html",
@@ -11,21 +11,21 @@
     "react",
     "tailwind"
   ],
-  "homepage": "http://milliorn.github.io/landing-page",
+  "homepage": "http://aleksandarvolkov.github.io/truevision",
   "bugs": {
-    "email": "scottmilliorn@gmail.com",
-    "url": "https://github.com/milliorn/landing-page/issues"
+    "email": "truevisionapp@gmail.com",
+    "url": "https://github.com/aleksandarvolkov/truevision/issues"
   },
   "license": "MIT",
   "author": {
-    "email": "scottmilliorn@gmail.com",
-    "name": "Scott Milliorn",
-    "url": "https://github.com/milliorn"
+    "email": "truevisionapp@gmail.com",
+    "name": "Aleksandar Volkov",
+    "url": "https://github.com/aleksandarvolkov"
   },
   "repository": {
     "repository": {
       "type": "git",
-      "url": "https://github.com/milliorn/landing-page.git"
+      "url": "https://github.com/aleksandarvolkov/truevision.git"
     }
   },
   "private": true,
@@ -69,7 +69,7 @@
     "@types/react-dom": "^18.2.17",
     "@types/react-lazy-load-image-component": "^1.6.3",
     "autoprefixer": "10.4.16",
-    "gh-pages": "6.1.1",
+    "gh-pages": "^6.1.1",
     "postcss": "8.4.31",
     "tailwindcss": "3.4.1",
     "typescript": "^4.9.5"
