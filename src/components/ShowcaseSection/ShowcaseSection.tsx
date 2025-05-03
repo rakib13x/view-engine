@@ -14,7 +14,7 @@ export function ShowcaseSection(): JSX.Element {
         <div className="flex flex-col lg:flex-row gap-2">
           {/* Left: 3D Model Viewer */}
           <div className="lg:basis-2/3">
-            <ModelViewer />
+            <ModelViewer/>
           </div>
 
           {/* Right: Apartment Map & List */}

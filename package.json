@@ -11,7 +11,7 @@
     "react",
     "tailwind"
   ],
-  "homepage": "http://aleksandarvolkov.github.io/truevision",
+  "homepage": ".",
   "bugs": {
     "email": "truevisionapp@gmail.com",
     "url": "https://github.com/aleksandarvolkov/truevision/issues"

@@ -13,6 +13,7 @@ function App(): JSX.Element {
   );
   return (
     <div className="bg-black text-white">
+      <img src="/frames/Sequence_00000.jpg" />
       <NavBar logo={logo} links={[]} />
       <HeroSection />
       <ShowcaseSection />
