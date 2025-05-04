@@ -4,6 +4,7 @@ import { FeatureListSection } from "./components/FeatureListSection/FeatureListS
 import { StatListSection } from "./components/StatListSection/StatListSection";
 import { Footer } from "./components/Core/Footer";
 import { NavBar } from "./components/Core/NavBar";
+import CubeViewer from "./components/ModelViewer/CubeViewer";
 
 function App(): JSX.Element {
   const logo = (
@@ -13,7 +14,12 @@ function App(): JSX.Element {
   );
   return (
     <div className="bg-black text-white">
-      <img src="/frames/Sequence_00000.jpg" />
+      <CubeViewer
+        sides={[1, 2, 3, 4, 5, 6]}
+        initialActiveSide={6}
+        sensitivity={0.1}
+        speed={2}
+      />
       <NavBar logo={logo} links={[]} />
       <HeroSection />
       <ShowcaseSection />
