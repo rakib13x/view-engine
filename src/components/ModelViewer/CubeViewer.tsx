@@ -132,7 +132,7 @@ const FloorGrid = ({ floor }: { floor: Floor }) => {
 
   return (
     <div
-      className="absolute w-full h-full border-gray-100 border-2"
+      className="absolute w-full h-full"
       style={{
         transform: "rotateX(90deg)",
         transformStyle: "preserve-3d",
@@ -156,7 +156,7 @@ const FloorGrid = ({ floor }: { floor: Floor }) => {
           const bottom = getNeighborId(q, 0, 1);
           const left = getNeighborId(q, -1, 0);
 
-          const borderStyle = "1px dashed #FFFFFF74";
+          const borderStyle = "1px dashed #FFFFFFFF";
           const borders = {
             borderTop: aptId && top === aptId ? "none" : borderStyle,
             borderRight: aptId && right === aptId ? "none" : borderStyle,
