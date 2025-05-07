@@ -14,12 +14,7 @@ function App(): JSX.Element {
   );
   return (
     <div className="bg-black text-white">
-      <CubeViewer
-        sides={[1, 2, 3, 4, 5, 6]}
-        initialActiveSide={6}
-        sensitivity={0.1}
-        speed={2}
-      />
+      <CubeViewer/>
       <NavBar logo={logo} links={[]} />
       <HeroSection />
       <ShowcaseSection />
