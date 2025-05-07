@@ -7,17 +7,18 @@ import { NavBar } from "./components/Core/NavBar";
 import FloorViewer, { Floor } from "./components/ModelViewer/CubeViewer";
 
 const sampleFloor: Floor = {
-  id: 'Floor1',
+  id: "Floor1",
   xGridAxisSize: 4,
-  yGridAxisSize: 3,
+  yGridAxisSize: 4,
   apartments: [
-    { id: 'A1', xStart: 1, xEnd: 3, yStart: 1, yEnd: 2 },
-    { id: 'A2', xStart: 3, xEnd: 5, yStart: 1, yEnd: 2 },
-    // …
-  ]
+    { id: "L1", quadrants: [1, 2, 6] },       // L-shape
+    { id: "L2", quadrants: [3, 4, 7] },     // 2x2 block
+    { id: "L3", quadrants: [10, 13, 14] },     // 2x2 block
+    { id: "L4", quadrants: [11, 15, 16] },     // 2x2 block
+    { id: "A1", quadrants: [5, 9] },       // L-shape
+    { id: "A2", quadrants: [8, 12] },       // L-shape
+  ],
 };
-
-
 
 function App(): JSX.Element {
   const logo = (
