@@ -14,12 +14,12 @@ export type Floor = {
 };
 
 type FloorViewerProps = {
-  floor: Floor;
+  floors: Floor[]; // Changed to accept multiple floors
   initialActiveSide?: number;
   tiltAngle?: number;
 };
 
-const FloorViewer = ({ floor, tiltAngle = 30 }: FloorViewerProps) => {
+const FloorViewer = ({ floors, tiltAngle = 30 }: FloorViewerProps) => {
   const cubeRef = useRef<HTMLDivElement>(null);
   const { rotationY } = useCubeRotation();
 
@@ -35,7 +35,14 @@ const FloorViewer = ({ floor, tiltAngle = 30 }: FloorViewerProps) => {
           }}
         >
           <AxisWidget />
-          <FloorGrid floor={floor} hoverColor="bg-cyan-300" />
+          {floors.map((floor, index) => (
+            <FloorGrid
+              key={floor.id}
+              floor={floor}
+              floorIndex={index}
+              hoverColor="bg-cyan-300"
+            />
+          ))}
         </div>
       </div>
     </div>
@@ -129,7 +136,7 @@ const Quadrant: React.FC<QuadrantProps> = ({
     ? isHovered
       ? hoverBgClass
       : 'bg-cyan-800'
-    : 'bg-gray-200';
+    : 'bg-gray-900';
   const textColor = aptId ? 'text-white' : 'text-gray-600';
 
   return (
@@ -231,12 +238,14 @@ const Quadrant: React.FC<QuadrantProps> = ({
 
 interface FloorGridProps {
   floor: Floor;
+  floorIndex: number; // Added floor index prop
   hoverColor?: string;
 }
 
-const FloorGrid = ({ floor, hoverColor = 'bg-cyan' }: FloorGridProps) => {
+const FloorGrid = ({ floor, floorIndex, hoverColor = 'bg-cyan' }: FloorGridProps) => {
   const { xGridAxisSize, yGridAxisSize, apartments } = floor;
   const [hoveredApartment, setHoveredApartment] = useState<string | null>(null);
+  const FLOOR_HEIGHT = 40;
 
   const totalCells = xGridAxisSize * yGridAxisSize;
   const quadrantMap = new Map<number, string>();
@@ -264,7 +273,6 @@ const FloorGrid = ({ floor, hoverColor = 'bg-cyan' }: FloorGridProps) => {
   };
 
   const CUBE_SIZE = 80;
-  const FLOOR_HEIGHT = 40;
   const gridWidth = CUBE_SIZE * xGridAxisSize;
   const gridHeight = CUBE_SIZE * yGridAxisSize;
 
@@ -274,7 +282,9 @@ const FloorGrid = ({ floor, hoverColor = 'bg-cyan' }: FloorGridProps) => {
       style={{
         width: `${gridWidth}px`,
         height: `${gridHeight}px`,
-        transform: 'translateX(-50%) translateY(-50%)',
+        transform: `translateX(-50%) translateY(-50%) translateZ(${
+          floorIndex * FLOOR_HEIGHT
+        }px)`, // Vertical stacking
         transformOrigin: 'center center',
         transformStyle: 'preserve-3d',
       }}

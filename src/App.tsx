@@ -6,19 +6,27 @@ import { Footer } from "./components/Core/Footer";
 import { NavBar } from "./components/Core/NavBar";
 import FloorViewer, { Floor } from "./components/ModelViewer/CubeViewer";
 
-const sampleFloor: Floor = {
-  id: "Floor1",
-  xGridAxisSize: 4,
-  yGridAxisSize: 4,
+const complexFloor: Floor = {
+  id: "Floor2",
+  xGridAxisSize: 6,
+  yGridAxisSize: 6,
   apartments: [
-    { id: "L1", quadrants: [1, 2, 6] },       // L-shape
-    { id: "L2", quadrants: [3, 4, 7] },     // 2x2 block
-    { id: "L3", quadrants: [10, 13, 14] },     // 2x2 block
-    { id: "L4", quadrants: [11, 15, 16] },     // 2x2 block
-    { id: "A1", quadrants: [5, 9] },       // L-shape
-    { id: "A2", quadrants: [8, 12] },       // L-shape
+    { id: "T1", quadrants: [1, 2, 3, 8] },             // T-shape
+    { id: "L1", quadrants: [7, 13, 14] },              // L-shape
+    { id: "R1", quadrants: [4, 5, 6, 10, 11, 12] },     // 2x3 rectangle
+    { id: "L2", quadrants: [19, 20, 26] },             // L-shape
+    { id: "Z1", quadrants: [15, 16, 21, 22] },         // 2x2 block
+    { id: "T2", quadrants: [23, 24, 25, 18] },         // T-shape
+    { id: "I1", quadrants: [27, 33] },                 // 1x2 vertical
+    { id: "I2", quadrants: [28, 29] },                 // 1x2 horizontal
+    { id: "S1", quadrants: [31, 32, 37, 38] },         // 2x2 block
+    { id: "U1", quadrants: [34, 35, 36, 40] },         // U-shaped layout
+    { id: "L3", quadrants: [41, 42, 48] },             // L-shape
+    { id: "T3", quadrants: [43, 44, 45, 39] },         // T-shape
   ],
 };
+
+
 
 function App(): JSX.Element {
   const logo = (
@@ -28,7 +36,7 @@ function App(): JSX.Element {
   );
   return (
     <div className="bg-black text-white">
-      <FloorViewer floor={sampleFloor}/>
+      <FloorViewer floors={[complexFloor, complexFloor, complexFloor, complexFloor, complexFloor]}/>
       <NavBar logo={logo} links={[]} />
       <HeroSection />
       <ShowcaseSection />
