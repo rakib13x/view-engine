@@ -35,8 +35,7 @@ const FloorViewer = ({ floor, tiltAngle = 30 }: FloorViewerProps) => {
           }}
         >
           <AxisWidget />
-          <FloorGrid floor={floor} />
-          {/* Future: Add other cube faces here */}
+          <FloorGrid floor={floor} hoverColor="bg-cyan-300" />
         </div>
       </div>
     </div>
@@ -104,147 +103,124 @@ interface QuadrantProps {
   floorHeight: number;
   aptId?: string;
   isFirst: boolean;
+  isHovered: boolean;
+  hoverBgClass: string;
+  onHover: (aptId: string | null) => void;
   neighborState: {
     top: NeighborState;
     right: NeighborState;
     bottom: NeighborState;
     left: NeighborState;
   };
-  bgColor: string;
-  textColor: string;
 }
+
 const Quadrant: React.FC<QuadrantProps> = ({
   size,
   floorHeight,
   aptId,
   isFirst,
+  isHovered,
+  hoverBgClass,
+  onHover,
   neighborState,
-  bgColor,
-  textColor,
 }) => {
   const borderStyle = "1px dashed #FFFFFF";
+  const bgClass = aptId
+    ? isHovered
+      ? hoverBgClass
+      : 'bg-cyan-800'
+    : 'bg-gray-200';
+  const textColor = aptId ? 'text-white' : 'text-gray-600';
 
   return (
     <div
-      className="relative"
-      style={{
-        transformStyle: "preserve-3d",
-      }}
+      className="relative cursor-pointer"
+      style={{ transformStyle: 'preserve-3d' }}
+      onMouseEnter={() => onHover(aptId || null)}
+      onMouseLeave={() => onHover(null)}
     >
-      {/* Top face (ceiling) */}
+      {/* Top face */}
       <div
-        className={`absolute flex items-center justify-center ${bgColor} ${textColor}`}
+        className={`${bgClass} ${textColor} transition-colors duration-300 absolute flex items-center justify-center`}
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          transformOrigin: "center center",
           transform: `translateZ(${floorHeight / 2}px)`,
-          borderTop:
-            neighborState.top == NeighborState.foreign ||
-            neighborState.top == NeighborState.edge
-              ? borderStyle
-              : "none",
-          borderRight:
-            neighborState.right == NeighborState.foreign ||
-            neighborState.right == NeighborState.edge
-              ? borderStyle
-              : "none",
-          borderBottom:
-            neighborState.bottom == NeighborState.foreign ||
-            neighborState.bottom == NeighborState.edge
-              ? borderStyle
-              : "none",
-          borderLeft:
-            neighborState.left == NeighborState.foreign ||
-            neighborState.left == NeighborState.edge
-              ? borderStyle
-              : "none",
+          borderTop: neighborState.top !== NeighborState.linked ? borderStyle : "none",
+          borderRight: neighborState.right !== NeighborState.linked ? borderStyle : "none",
+          borderBottom: neighborState.bottom !== NeighborState.linked ? borderStyle : "none",
+          borderLeft: neighborState.left !== NeighborState.linked ? borderStyle : "none",
           opacity: 0.7,
         }}
       >
-        {isFirst ? aptId : ""}
+        {isFirst ? aptId : ''}
       </div>
+
+      {/* Bottom face */}
       <div
-        className={`absolute ${bgColor}`}
+        className={`${bgClass} transition-colors duration-300`}
         style={{
           width: `${size}px`,
           height: `${size}px`,
+          position: 'absolute',
           transform: `translateZ(-${floorHeight / 2}px)`,
-          transformOrigin: "center center",
           opacity: 0.7,
-          borderTop:
-            neighborState.top == NeighborState.foreign ||
-            neighborState.top == NeighborState.edge
-              ? borderStyle
-              : "none",
-          borderRight:
-            neighborState.right == NeighborState.foreign ||
-            neighborState.right == NeighborState.edge
-              ? borderStyle
-              : "none",
-          borderBottom:
-            neighborState.bottom == NeighborState.foreign ||
-            neighborState.bottom == NeighborState.edge
-              ? borderStyle
-              : "none",
-          borderLeft:
-            neighborState.left == NeighborState.foreign ||
-            neighborState.left == NeighborState.edge
-              ? borderStyle
-              : "none",
+          borderTop: neighborState.top !== NeighborState.linked ? borderStyle : "none",
+          borderRight: neighborState.right !== NeighborState.linked ? borderStyle : "none",
+          borderBottom: neighborState.bottom !== NeighborState.linked ? borderStyle : "none",
+          borderLeft: neighborState.left !== NeighborState.linked ? borderStyle : "none",
         }}
       />
-      {neighborState.top != NeighborState.linked && (
+
+      {/* Front, back, left, right faces */}
+      {neighborState.top !== NeighborState.linked && (
         <div
-          className={`absolute ${bgColor}`}
+          className={`${bgClass} transition-colors duration-300`}
           style={{
             width: `${size}px`,
             height: `${floorHeight}px`,
+            position: 'absolute',
             transform: `translateZ(-${floorHeight / 2}px) rotateX(90deg)`,
-            transformOrigin: "top center",
+            transformOrigin: 'top center',
             opacity: 0.7,
           }}
         />
       )}
-
-      {neighborState.bottom != NeighborState.linked && (
+      {neighborState.bottom !== NeighborState.linked && (
         <div
-          className={`absolute ${bgColor}`}
+          className={`${bgClass} transition-colors duration-300`}
           style={{
             width: `${size}px`,
             height: `${floorHeight}px`,
-            transform: `translateZ(-${
-              floorHeight / 2
-            }px) translateY(${size}px) rotateX(90deg)`,
-            transformOrigin: "top center",
+            position: 'absolute',
+            transform: `translateZ(-${floorHeight / 2}px) translateY(${size}px) rotateX(90deg)`,
+            transformOrigin: 'top center',
             opacity: 0.7,
           }}
         />
       )}
-
-      {neighborState.left != NeighborState.linked && (
+      {neighborState.left !== NeighborState.linked && (
         <div
-          className={`absolute ${bgColor}`}
+          className={`${bgClass} transition-colors duration-300`}
           style={{
             width: `${floorHeight}px`,
             height: `${size}px`,
+            position: 'absolute',
             transform: `translateZ(-${floorHeight / 2}px) rotateY(-90deg)`,
-            transformOrigin: "center left",
+            transformOrigin: 'center left',
             opacity: 0.7,
           }}
         />
       )}
-
-      {neighborState.right != NeighborState.linked && (
+      {neighborState.right !== NeighborState.linked && (
         <div
-          className={`absolute ${bgColor}`}
+          className={`${bgClass} transition-colors duration-300`}
           style={{
             width: `${floorHeight}px`,
             height: `${size}px`,
-            transform: `translateZ(-${
-              floorHeight / 2
-            }px) translateX(${size}px) rotateY(-90deg)`,
-            transformOrigin: "center left",
+            position: 'absolute',
+            transform: `translateZ(-${floorHeight / 2}px) translateX(${size}px) rotateY(-90deg)`,
+            transformOrigin: 'center left',
             opacity: 0.7,
           }}
         />
@@ -253,8 +229,15 @@ const Quadrant: React.FC<QuadrantProps> = ({
   );
 };
 
-const FloorGrid = ({ floor }: { floor: Floor }) => {
+interface FloorGridProps {
+  floor: Floor;
+  hoverColor?: string;
+}
+
+const FloorGrid = ({ floor, hoverColor = 'bg-cyan' }: FloorGridProps) => {
   const { xGridAxisSize, yGridAxisSize, apartments } = floor;
+  const [hoveredApartment, setHoveredApartment] = useState<string | null>(null);
+
   const totalCells = xGridAxisSize * yGridAxisSize;
   const quadrantMap = new Map<number, string>();
   const firstQuadrantMap = new Map<string, number>();
@@ -267,25 +250,15 @@ const FloorGrid = ({ floor }: { floor: Floor }) => {
     }
   });
 
-  const getNeighborState = (
-    q: number,
-    dx: number,
-    dy: number
-  ): NeighborState => {
+  const getNeighborState = (q: number, dx: number, dy: number): NeighborState => {
     const row = Math.floor((q - 1) / xGridAxisSize);
     const col = (q - 1) % xGridAxisSize;
-
     const newRow = row + dy;
     const newCol = col + dx;
-    if (
-      newRow < 0 ||
-      newRow >= yGridAxisSize ||
-      newCol < 0 ||
-      newCol >= xGridAxisSize
-    )
+    if (newRow < 0 || newRow >= yGridAxisSize || newCol < 0 || newCol >= xGridAxisSize)
       return NeighborState.edge;
     const neighborQ = newRow * xGridAxisSize + newCol + 1;
-    return quadrantMap.get(neighborQ) != quadrantMap.get(q)
+    return quadrantMap.get(neighborQ) !== quadrantMap.get(q)
       ? NeighborState.foreign
       : NeighborState.linked;
   };
@@ -294,15 +267,16 @@ const FloorGrid = ({ floor }: { floor: Floor }) => {
   const FLOOR_HEIGHT = 40;
   const gridWidth = CUBE_SIZE * xGridAxisSize;
   const gridHeight = CUBE_SIZE * yGridAxisSize;
+
   return (
     <div
       className="absolute"
       style={{
         width: `${gridWidth}px`,
         height: `${gridHeight}px`,
-        transform: "translateX(-50%) translateY(-50%)",
-        transformOrigin: "center center",
-        transformStyle: "preserve-3d",
+        transform: 'translateX(-50%) translateY(-50%)',
+        transformOrigin: 'center center',
+        transformStyle: 'preserve-3d',
       }}
     >
       <div
@@ -310,20 +284,20 @@ const FloorGrid = ({ floor }: { floor: Floor }) => {
         style={{
           gridTemplateColumns: `repeat(${xGridAxisSize}, ${CUBE_SIZE}px)`,
           gridTemplateRows: `repeat(${yGridAxisSize}, ${CUBE_SIZE}px)`,
-          transformStyle: "preserve-3d",
+          transformStyle: 'preserve-3d',
         }}
       >
         {Array.from({ length: totalCells }, (_, i) => {
           const q = i + 1;
-          const aptId = quadrantMap.get(q);
+          const aptId = quadrantMap.get(q) || undefined;
           const isFirst = aptId ? firstQuadrantMap.get(aptId) === q : false;
 
-          const extendsFromTop = getNeighborState(q, 0, -1);
-          const extendsFromRight = getNeighborState(q, 1, 0);
-          const extendsFromBottom = getNeighborState(q, 0, 1);
-          const extendsFromLeft = getNeighborState(q, -1, 0);
-          const bgColor = aptId ? "bg-cyan-800" : "bg-gray-200";
-          const textColor = aptId ? "text-white" : "text-gray-600";
+          const neighborStates = {
+            top: getNeighborState(q, 0, -1),
+            right: getNeighborState(q, 1, 0),
+            bottom: getNeighborState(q, 0, 1),
+            left: getNeighborState(q, -1, 0),
+          };
 
           return (
             <Quadrant
@@ -331,15 +305,11 @@ const FloorGrid = ({ floor }: { floor: Floor }) => {
               size={CUBE_SIZE}
               floorHeight={FLOOR_HEIGHT}
               aptId={aptId}
-              isFirst={isFirst}
-              neighborState={{
-                top: extendsFromTop,
-                right: extendsFromRight,
-                bottom: extendsFromBottom,
-                left: extendsFromLeft,
-              }}
-              bgColor={bgColor}
-              textColor={textColor}
+              isFirst={!!isFirst}
+              isHovered={aptId === hoveredApartment}
+              hoverBgClass={hoverColor}
+              onHover={setHoveredApartment}
+              neighborState={neighborStates}
             />
           );
         })}
