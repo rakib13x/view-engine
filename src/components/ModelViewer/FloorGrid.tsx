@@ -6,10 +6,7 @@ interface FloorGridProps {
   quadrantSize: number;
 }
 
-const FloorGrid = ({
-  floor,
-  quadrantSize,
-}: FloorGridProps) => {
+const FloorGrid = ({ floor, quadrantSize }: FloorGridProps) => {
   const { xGridAxisSize, yGridAxisSize, apartments } = floor;
   const [hoveredApartment, setHoveredApartment] = useState<string | null>(null);
 
@@ -91,7 +88,7 @@ const FloorGrid = ({
               aptId={aptId}
               isFirst={!!isFirst}
               isHovered={aptId === hoveredApartment}
-              hoverBgClass={'bg-cyan-700'}
+              hoverBgClass={"bg-cyan-700"}
               onHover={setHoveredApartment}
               neighborState={neighborStates}
             />
@@ -134,7 +131,7 @@ const Quadrant: React.FC<QuadrantProps> = ({
   onHover,
   neighborState,
 }) => {
-  const borderStyle = "1px dashed #FFFFFF";
+  const borderStyle = "1px dashed #FFFFFF8D";
   const bgClass = aptId
     ? isHovered
       ? hoverBgClass
@@ -205,6 +202,12 @@ const Quadrant: React.FC<QuadrantProps> = ({
             transform: `translateZ(-${floorHeight / 2}px) rotateX(90deg)`,
             transformOrigin: "top center",
             opacity: 0.7,
+            borderTop: borderStyle,
+            borderBottom: borderStyle,
+          borderRight:
+            neighborState.right !== NeighborState.linked ? borderStyle : "none",
+          borderLeft:
+            neighborState.left !== NeighborState.linked ? borderStyle : "none",
           }}
         />
       )}
@@ -220,6 +223,12 @@ const Quadrant: React.FC<QuadrantProps> = ({
             }px) translateY(${size}px) rotateX(90deg)`,
             transformOrigin: "top center",
             opacity: 0.7,
+            borderTop: borderStyle,
+            borderBottom: borderStyle,
+          borderRight:
+            neighborState.right !== NeighborState.linked ? borderStyle : "none",
+          borderLeft:
+            neighborState.left !== NeighborState.linked ? borderStyle : "none",
           }}
         />
       )}
@@ -233,6 +242,12 @@ const Quadrant: React.FC<QuadrantProps> = ({
             transform: `translateZ(-${floorHeight / 2}px) rotateY(-90deg)`,
             transformOrigin: "center left",
             opacity: 0.7,
+            borderLeft: borderStyle,
+            borderRight: borderStyle,
+          borderTop:
+            neighborState.top !== NeighborState.linked ? borderStyle : "none",
+            borderBottom: 
+            neighborState.bottom !== NeighborState.linked ? borderStyle : "none",
           }}
         />
       )}
@@ -248,6 +263,12 @@ const Quadrant: React.FC<QuadrantProps> = ({
             }px) translateX(${size}px) rotateY(-90deg)`,
             transformOrigin: "center left",
             opacity: 0.7,
+            borderLeft: borderStyle,
+            borderRight: borderStyle,
+          borderTop:
+            neighborState.top !== NeighborState.linked ? borderStyle : "none",
+            borderBottom: 
+            neighborState.bottom !== NeighborState.linked ? borderStyle : "none",
           }}
         />
       )}
