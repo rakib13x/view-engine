@@ -4,9 +4,15 @@ import Floor from "../../entities/Floor";
 interface FloorGridProps {
   floor: Floor;
   quadrantSize: number;
+  /** Enable a full-floor vertical gradient overlay on faces */
+  gradient?: boolean;
 }
 
-const FloorGrid = ({ floor, quadrantSize }: FloorGridProps) => {
+const FloorGrid = ({
+  floor,
+  quadrantSize,
+  gradient = false,
+}: FloorGridProps) => {
   const { xGridAxisSize, yGridAxisSize, apartments } = floor;
   const [hoveredApartment, setHoveredApartment] = useState<string | null>(null);
 
@@ -17,9 +23,7 @@ const FloorGrid = ({ floor, quadrantSize }: FloorGridProps) => {
   apartments.forEach((apt) => {
     const sorted = [...apt.quadrants].sort((a, b) => a - b);
     sorted.forEach((q) => quadrantMap.set(q, apt.id));
-    if (sorted.length > 0) {
-      firstQuadrantMap.set(apt.id, sorted[0]);
-    }
+    if (sorted.length > 0) firstQuadrantMap.set(apt.id, sorted[0]);
   });
 
   const getNeighborState = (
@@ -44,15 +48,27 @@ const FloorGrid = ({ floor, quadrantSize }: FloorGridProps) => {
       : NeighborState.linked;
   };
 
-  const gridWidth = quadrantSize * xGridAxisSize;
-  const gridHeight = quadrantSize * yGridAxisSize;
+  const gridStyle = {
+    gridTemplateColumns: `repeat(${xGridAxisSize}, ${quadrantSize}px)`,
+    gridTemplateRows: `repeat(${yGridAxisSize}, ${quadrantSize}px)`,
+    width: quadrantSize * xGridAxisSize,
+    height: quadrantSize * yGridAxisSize,
+  };
 
+  // gradient overlay style on faces container
+  const facesWrapperStyle: React.CSSProperties = gradient
+    ? {
+        backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 50%, rgba(0,0,0,0.7) 100%)`,
+        backgroundBlendMode: "overlay",
+      }
+    : {};
+  console.log(facesWrapperStyle);
   return (
     <div
       className="absolute"
       style={{
-        width: `${gridWidth}px`,
-        height: `${gridHeight}px`,
+        width: quadrantSize * xGridAxisSize,
+        height: quadrantSize * yGridAxisSize,
         transform: `translateX(-50%) translateY(-50%) translateZ(${
           floor.floorIndex * floor.height
         }px)`,
@@ -60,11 +76,12 @@ const FloorGrid = ({ floor, quadrantSize }: FloorGridProps) => {
         transformStyle: "preserve-3d",
       }}
     >
+      {/* Faces layer with optional full-floor gradient */}
       <div
-        className="w-full h-full grid"
+        className="grid"
         style={{
-          gridTemplateColumns: `repeat(${xGridAxisSize}, ${quadrantSize}px)`,
-          gridTemplateRows: `repeat(${yGridAxisSize}, ${quadrantSize}px)`,
+          ...gridStyle,
+          ...facesWrapperStyle,
           transformStyle: "preserve-3d",
         }}
       >
@@ -81,17 +98,69 @@ const FloorGrid = ({ floor, quadrantSize }: FloorGridProps) => {
           };
 
           return (
-            <Quadrant
-              key={q}
-              size={quadrantSize}
-              floorHeight={floor.height}
-              aptId={aptId}
-              isFirst={!!isFirst}
-              isHovered={aptId === hoveredApartment}
-              hoverBgClass={"bg-cyan-700"}
-              onHover={setHoveredApartment}
-              neighborState={neighborStates}
-            />
+            <div
+              key={`face-wrap-${q}`}
+              className="relative"
+              style={{ transformStyle: "preserve-3d" }}
+              onMouseEnter={() => setHoveredApartment(aptId || null)}
+              onMouseLeave={() => setHoveredApartment(null)}
+            >
+              <QuadrantFaces
+                size={quadrantSize}
+                floorHeight={floor.height}
+                aptId={aptId}
+                isFirst={!!isFirst}
+                isHovered={aptId === hoveredApartment}
+                hoverBgClass="bg-cyan-700"
+                onHover={setHoveredApartment}
+                neighborState={neighborStates}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Walls layer */}
+      <div
+        className="grid"
+        style={{
+          ...gridStyle,
+          position: "absolute",
+          top: 0,
+          left: 0,
+          pointerEvents: "none",
+          transformStyle: "preserve-3d",
+        }}
+      >
+        {Array.from({ length: totalCells }, (_, i) => {
+          const q = i + 1;
+          const aptId = quadrantMap.get(q) || undefined;
+          const isFirst = aptId ? firstQuadrantMap.get(aptId) === q : false;
+
+          const neighborStates = {
+            top: getNeighborState(q, 0, -1),
+            right: getNeighborState(q, 1, 0),
+            bottom: getNeighborState(q, 0, 1),
+            left: getNeighborState(q, -1, 0),
+          };
+
+          return (
+            <div
+              key={`wall-wrap-${q}`}
+              className="relative"
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              <QuadrantWalls
+                isFirst={isFirst}
+                size={quadrantSize}
+                floorHeight={floor.height}
+                aptId={aptId}
+                isHovered={aptId === hoveredApartment}
+                hoverBgClass="bg-cyan-700"
+                onHover={setHoveredApartment}
+                neighborState={neighborStates}
+              />
+            </div>
           );
         })}
       </div>
@@ -105,7 +174,7 @@ enum NeighborState {
   foreign = "foreign",
 }
 
-interface QuadrantProps {
+interface QuadrantFacesProps {
   size: number;
   floorHeight: number;
   aptId?: string;
@@ -119,9 +188,14 @@ interface QuadrantProps {
     bottom: NeighborState;
     left: NeighborState;
   };
+  /** Apply a vertical fade gradient from opaque at edges to transparent at middle */
+  gradientEnabled?: boolean;
 }
 
-const Quadrant: React.FC<QuadrantProps> = ({
+const borderStyle = "1px dashed #FFFFFF8D";
+
+// Renders the top and bottom faces of a quadrant, with optional gradient overlay
+export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
   size,
   floorHeight,
   aptId,
@@ -130,29 +204,33 @@ const Quadrant: React.FC<QuadrantProps> = ({
   hoverBgClass,
   onHover,
   neighborState,
+  gradientEnabled = false,
 }) => {
-  const borderStyle = "1px dashed #FFFFFF8D";
-  const bgClass = aptId
+  const baseColor = aptId
     ? isHovered
       ? hoverBgClass
       : "bg-cyan-800"
     : "bg-gray-900";
   const textColor = aptId ? "text-white" : "text-gray-600";
 
+  // Build gradient style only for top/bottom faces
+  const gradientStyle: React.CSSProperties = gradientEnabled
+    ? {
+        backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 50%, rgba(0,0,0,0.7) 100%)`,
+        backgroundBlendMode: "overlay",
+      }
+    : {};
+
   return (
-    <div
-      className="relative cursor-pointer"
-      style={{ transformStyle: "preserve-3d" }}
-      onMouseEnter={() => onHover(aptId || null)}
-      onMouseLeave={() => onHover(null)}
-    >
+    <>
       {/* Top face */}
       <div
-        className={`${bgClass} ${textColor} transition-colors duration-300 absolute flex items-center justify-center`}
+        className={`${baseColor} ${textColor} transition-colors duration-300 absolute flex items-center justify-center`}
         style={{
           width: `${size}px`,
           height: `${size}px`,
           transform: `translateZ(${floorHeight / 2}px)`,
+          opacity: 0.7,
           borderTop:
             neighborState.top !== NeighborState.linked ? borderStyle : "none",
           borderRight:
@@ -163,19 +241,20 @@ const Quadrant: React.FC<QuadrantProps> = ({
               : "none",
           borderLeft:
             neighborState.left !== NeighborState.linked ? borderStyle : "none",
-          opacity: 0.7,
+          ...gradientStyle,
         }}
+        onMouseEnter={() => onHover(aptId || null)}
+        onMouseLeave={() => onHover(null)}
       >
         {isFirst ? aptId : ""}
       </div>
 
       {/* Bottom face */}
       <div
-        className={`${bgClass} transition-colors duration-300`}
+        className={`${baseColor} transition-colors duration-300 absolute`}
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          position: "absolute",
           transform: `translateZ(-${floorHeight / 2}px)`,
           opacity: 0.7,
           borderTop:
@@ -188,36 +267,57 @@ const Quadrant: React.FC<QuadrantProps> = ({
               : "none",
           borderLeft:
             neighborState.left !== NeighborState.linked ? borderStyle : "none",
+          ...gradientStyle,
         }}
       />
+    </>
+  );
+};
 
-      {/* Front, back, left, right faces */}
+export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
+  size,
+  floorHeight,
+  aptId,
+  isHovered,
+  hoverBgClass,
+  neighborState,
+}) => {
+  const baseColor = aptId
+    ? isHovered
+      ? hoverBgClass
+      : "bg-cyan-800"
+    : "bg-gray-900";
+
+  return (
+    <>
       {neighborState.top !== NeighborState.linked && (
         <div
-          className={`${bgClass} transition-colors duration-300`}
+          className={`${baseColor} transition-colors duration-300 absolute`}
           style={{
             width: `${size}px`,
             height: `${floorHeight}px`,
-            position: "absolute",
             transform: `translateZ(-${floorHeight / 2}px) rotateX(90deg)`,
             transformOrigin: "top center",
             opacity: 0.7,
             borderTop: borderStyle,
             borderBottom: borderStyle,
-          borderRight:
-            neighborState.right !== NeighborState.linked ? borderStyle : "none",
-          borderLeft:
-            neighborState.left !== NeighborState.linked ? borderStyle : "none",
+            borderLeft:
+              neighborState.left !== NeighborState.linked
+                ? borderStyle
+                : "none",
+            borderRight:
+              neighborState.right !== NeighborState.linked
+                ? borderStyle
+                : "none",
           }}
         />
       )}
       {neighborState.bottom !== NeighborState.linked && (
         <div
-          className={`${bgClass} transition-colors duration-300`}
+          className={`${baseColor} transition-colors duration-300 absolute`}
           style={{
             width: `${size}px`,
             height: `${floorHeight}px`,
-            position: "absolute",
             transform: `translateZ(-${
               floorHeight / 2
             }px) translateY(${size}px) rotateX(90deg)`,
@@ -225,39 +325,43 @@ const Quadrant: React.FC<QuadrantProps> = ({
             opacity: 0.7,
             borderTop: borderStyle,
             borderBottom: borderStyle,
-          borderRight:
-            neighborState.right !== NeighborState.linked ? borderStyle : "none",
-          borderLeft:
-            neighborState.left !== NeighborState.linked ? borderStyle : "none",
+            borderLeft:
+              neighborState.left !== NeighborState.linked
+                ? borderStyle
+                : "none",
+            borderRight:
+              neighborState.right !== NeighborState.linked
+                ? borderStyle
+                : "none",
           }}
         />
       )}
       {neighborState.left !== NeighborState.linked && (
         <div
-          className={`${bgClass} transition-colors duration-300`}
+          className={`${baseColor} transition-colors duration-300 absolute`}
           style={{
             width: `${floorHeight}px`,
             height: `${size}px`,
-            position: "absolute",
             transform: `translateZ(-${floorHeight / 2}px) rotateY(-90deg)`,
             transformOrigin: "center left",
             opacity: 0.7,
             borderLeft: borderStyle,
             borderRight: borderStyle,
-          borderTop:
-            neighborState.top !== NeighborState.linked ? borderStyle : "none",
-            borderBottom: 
-            neighborState.bottom !== NeighborState.linked ? borderStyle : "none",
+            borderTop:
+              neighborState.top !== NeighborState.linked ? borderStyle : "none",
+            borderBottom:
+              neighborState.bottom !== NeighborState.linked
+                ? borderStyle
+                : "none",
           }}
         />
       )}
       {neighborState.right !== NeighborState.linked && (
         <div
-          className={`${bgClass} transition-colors duration-300`}
+          className={`${baseColor} transition-colors duration-300 absolute`}
           style={{
             width: `${floorHeight}px`,
             height: `${size}px`,
-            position: "absolute",
             transform: `translateZ(-${
               floorHeight / 2
             }px) translateX(${size}px) rotateY(-90deg)`,
@@ -265,14 +369,16 @@ const Quadrant: React.FC<QuadrantProps> = ({
             opacity: 0.7,
             borderLeft: borderStyle,
             borderRight: borderStyle,
-          borderTop:
-            neighborState.top !== NeighborState.linked ? borderStyle : "none",
-            borderBottom: 
-            neighborState.bottom !== NeighborState.linked ? borderStyle : "none",
+            borderTop:
+              neighborState.top !== NeighborState.linked ? borderStyle : "none",
+            borderBottom:
+              neighborState.bottom !== NeighborState.linked
+                ? borderStyle
+                : "none",
           }}
         />
       )}
-    </div>
+    </>
   );
 };
 
