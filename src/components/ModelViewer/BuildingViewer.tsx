@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState, useRef, useEffect } from "react";
 import Building from "../../entities/Building";
-import FloorGrid from "./FloorGrid";
 
 type BuildingViewerProps = {
   building: Building;
@@ -12,36 +11,98 @@ type BuildingViewerProps = {
 
 const BuildingViewer = ({
   building,
-  frameCount = 200,
+  frameCount = 201,
   quadrantSize = 80,
   tiltAngle = 40,
   getFrameUrl = (idx) =>
     `/frames/Sequence_${String(idx).padStart(5, "0")}.webp`,
 }: BuildingViewerProps) => {
-  const { rotationY, frameIndex } = useCubeRotation(frameCount);
+  const {
+    rotationY,
+    frameIndex,
+    nextFrame,
+    prevFrame,
+  } = useCubeRotation(frameCount);
+  const intervalRef = useRef<number | null>(null);
+  console.log(building, quadrantSize, tiltAngle)
+  // Mouse hold handlers
+  const handleMouseDown = useCallback(
+    (action: 'next' | 'prev') => {
+      action === 'next' ? nextFrame() : prevFrame();
+      intervalRef.current = window.setInterval(() => {
+        action === 'next' ? nextFrame() : prevFrame();
+      }, 500);
+    },
+    [nextFrame, prevFrame]
+  );
+
+  const handleMouseUp = useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+  console.log(getFrameUrl(frameIndex));
+  // Keyboard handlers
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') nextFrame();
+      if (e.key === 'ArrowLeft') prevFrame();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [nextFrame, prevFrame]);
 
   return (
-    <div className="flex justify-center items-center h-screen w-full bg-black">
-        {/* 2D background image */}
-        <img
-          src={getFrameUrl(frameIndex)}
-          alt={`Frame ${frameIndex}`}
-          className="absolute inset-0 w-full h-full"
-          style={{ objectFit: "cover", zIndex: 0 }}
-          draggable={false}
-        />
-      <div
-        className="relative"
-        style={{perspective: "2000px", perspectiveOrigin: "10% 600px" }}
-      >
+    <div className="relative flex justify-center items-center h-screen w-full bg-black">
+      {/* Current angle info */}
+      <div className="absolute top-4 right-4 z-20 bg-black bg-opacity-50 text-white text-sm p-2 rounded">
+        Angle: {rotationY.toFixed(2)}°, Frame: {frameIndex}
+      </div>
 
-        {/* 3D grid overlay */}
+      {/* 2D background */}
+      <img
+        src={getFrameUrl(frameIndex)}
+        alt={`Frame ${frameIndex}`}
+        className="absolute inset-0 w-full h-full object-cover"
+        draggable={false}
+      />
+
+      {/* Left / Right buttons */}
+      <button
+        onMouseDown={() => handleMouseDown('prev')}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10 
+                   bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold 
+                   p-3 rounded-full"
+      >
+        ‹
+      </button>
+      <button
+        onMouseDown={() => handleMouseDown('next')}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10 
+                   bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold 
+                   p-3 rounded-full"
+      >
+        ›
+      </button>
+
+      {/* 3D grid overlay */}
+      {/* <div
+        className="relative z-1"
+        style={{ perspective: "2000px", perspectiveOrigin: "10% 600px" }}
+      >
         <div
-          className="relative"
+          className="transform-style-preserve-3d"
           style={{
-            transform: `rotateX(-${tiltAngle}deg) rotateY(${rotationY + 40}deg) rotateX(90deg)`,
-            transformStyle: "preserve-3d",
-            zIndex: 1,
+            transform: `
+              rotateX(-${tiltAngle}deg)
+              rotateY(${rotationY + tiltAngle}deg)
+              rotateX(90deg)
+            `,
           }}
         >
           {building.floors.map((floor) => (
@@ -52,66 +113,28 @@ const BuildingViewer = ({
             />
           ))}
         </div>
-      </div>
+      </div> */}
     </div>
   );
 };
 
-const useCubeRotation = (frameCount: number) => {
+function useCubeRotation(frameCount: number) {
+  // rotationY state uses floats
   const [rotationY, setRotationY] = useState(0);
-  const [frameIndex, setFrameIndex] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [startRotation, setStartRotation] = useState(0);
+  const stepAngle = 360 / frameCount;
 
-  const maxFrames = frameCount;
-  const degreesPerFrame = 360 / maxFrames;
-  const maxDegrees = 360;
+  // Derive nearest frame index from rotationY
+  const frameIndex = Math.round(rotationY / stepAngle) % frameCount;
 
-  const getClientX = (e: MouseEvent | TouchEvent) =>
-    "touches" in e ? e.touches[0].clientX : e.clientX;
+  const nextFrame = useCallback(() => {
+    setRotationY((r) => (r + stepAngle) % 360);
+  }, [stepAngle]);
 
-  useEffect(() => {
-    const handleStart = (e: MouseEvent | TouchEvent) => {
-      setIsDragging(true);
-      setStartX(getClientX(e));
-      setStartRotation(rotationY);
-    };
-    const handleEnd = () => setIsDragging(false);
+  const prevFrame = useCallback(() => {
+    setRotationY((r) => (r - stepAngle + 360) % 360);
+  }, [stepAngle]);
 
-    document.addEventListener("mousedown", handleStart);
-    document.addEventListener("mouseup", handleEnd);
-    document.addEventListener("touchstart", handleStart);
-    document.addEventListener("touchend", handleEnd);
-    return () => {
-      document.removeEventListener("mousedown", handleStart);
-      document.removeEventListener("mouseup", handleEnd);
-      document.removeEventListener("touchstart", handleStart);
-      document.removeEventListener("touchend", handleEnd);
-    };
-  }, [rotationY]);
-
-  useEffect(() => {
-    const handleMove = (e: MouseEvent | TouchEvent) => {
-      if (!isDragging) return;
-      const deltaX = getClientX(e) - startX;
-      let newRotation = startRotation + deltaX;
-      let wrapped = newRotation % maxDegrees;
-      if (wrapped < 0) wrapped += maxDegrees;
-      setRotationY(wrapped);
-      const frame = Math.round(wrapped / degreesPerFrame) % maxFrames;
-      setFrameIndex(frame);
-    };
-
-    document.addEventListener("mousemove", handleMove);
-    document.addEventListener("touchmove", handleMove);
-    return () => {
-      document.removeEventListener("mousemove", handleMove);
-      document.removeEventListener("touchmove", handleMove);
-    };
-  }, [isDragging, startX, startRotation]);
-
-  return { rotationY, frameIndex };
-};
+  return { rotationY, frameIndex, stepAngle, nextFrame, prevFrame };
+}
 
 export default BuildingViewer;
