@@ -133,7 +133,7 @@ const FloorGrid = ({
           position: "absolute",
           top: 0,
           left: 0,
-          pointerEvents: "none",
+          pointerEvents: "auto",
           transformStyle: "preserve-3d",
         }}
       >
@@ -154,6 +154,8 @@ const FloorGrid = ({
               key={`wall-wrap-${q}`}
               className="relative"
               style={{ transformStyle: "preserve-3d" }}
+              onMouseEnter={() => setHoveredApartment(aptId || null)}
+              onMouseLeave={() => setHoveredApartment(null)}
             >
               <QuadrantWalls
                 isFirst={isFirst}
