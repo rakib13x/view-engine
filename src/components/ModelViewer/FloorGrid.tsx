@@ -231,6 +231,7 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
   onHover,
   neighborState,
 }) => {
+  if (!aptId) return null;
   const isOnEdge = Object.values(neighborState).some(
     (state) => state === NeighborState.edge
   );
@@ -310,6 +311,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
   isHovered,
   neighborState,
 }) => {
+  if (!aptId) return null;
   const getWallColor = () => {
     if (!aptId) return "#1a1a1a"; // bg-gray-900
     return isHovered ? "#0891b2" : "#155e75"; // hoverBgClass and bg-cyan-800
