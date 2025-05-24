@@ -51,6 +51,18 @@ const BuildingViewer = ({
 
   return (
     <div className="flex justify-center items-center h-screen w-full bg-black">
+      {/* your entire viewer content goes here */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          zIndex: 30,
+          background: `radial-gradient(
+          circle at center,
+          rgba(0,0,0,0) 40%,
+          rgba(0,0,0,0.5) 100%
+        )`,
+        }}
+      />
       {/* Current angle info */}
       <div className="absolute top-4 right-4 z-20 bg-black bg-opacity-50 text-white text-sm p-2 rounded">
         Angle: {rotationY.toFixed(2)}°, Frame: {frameIndex}
