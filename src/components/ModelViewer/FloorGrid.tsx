@@ -305,7 +305,6 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
     </>
   );
 };
-
 export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
   size,
   floorHeight,
@@ -314,7 +313,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
   neighborState,
 }) => {
   if (!aptId) return null;
-  const getWallColor = (isInner : boolean = false) => {
+  const getWallColor = (isInner: boolean = false) => {
     if (!aptId) return "#1a1a1a"; // bg-gray-900
     return isHovered ? "#0891b2" : isInner ? "#155F7545" : "#155F7532"; // hoverBgClass and bg-cyan-800
   };
@@ -329,18 +328,34 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
       leftInWall === NeighborState.edge || rightInWall === NeighborState.edge;
     const outWallOnEdge = outWall === NeighborState.edge;
 
+    // Determine background color and mask
+    let backgroundColor = "transparent";
+    let maskImage = undefined;
+    let webkitMaskImage = undefined;
+
+    if (inWallOnEdge && !outWallOnEdge) {
+      backgroundColor = getWallColor(true);
+      const direction = isVertical
+        ? rightInWall === NeighborState.edge
+          ? "to left"
+          : "to right"
+        : rightInWall === NeighborState.edge
+        ? "to bottom"
+        : "to top";
+      maskImage = `linear-gradient(${direction}, black, transparent)`;
+      webkitMaskImage = maskImage; // For cross-browser compatibility
+    } else if (outWallOnEdge) {
+      backgroundColor = getWallColor();
+    }
+
     return {
-      backgroundImage:
-        inWallOnEdge && !outWallOnEdge
-          ? rightInWall === NeighborState.edge
-            ? `linear-gradient(${
-                isVertical ? "to left" : "to bottom"
-              }, ${getWallColor(true)}, transparent)`
-            : `linear-gradient(${
-                isVertical ? "to right" : "to top"
-              }, ${getWallColor(true)}, transparent)`
-          : undefined,
-      backgroundColor: outWallOnEdge ? getWallColor() : "transparent",
+      backgroundColor,
+      maskImage,
+      WebkitMaskImage: webkitMaskImage,
+      // Ensure masks are positioned correctly
+      maskSize: "cover",
+      maskRepeat: "no-repeat",
+      maskPosition: "center",
       backgroundBlendMode: "overlay",
     };
   };
@@ -350,7 +365,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
       {/* Top Wall */}
       {neighborState.top !== NeighborState.linked && (
         <div
-          className="absolute"
+          className="transition-colors duration-300 absolute"
           style={{
             width: `${size}px`,
             height: `${floorHeight}px`,

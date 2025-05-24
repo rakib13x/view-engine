@@ -13,7 +13,7 @@ type BuildingViewerProps = {
 const BuildingViewer = ({
   building,
   frameCount = 120,
-  quadrantSize = 40,
+  quadrantSize = 38,
   tiltAngle = 20,
   getFrameUrl = (idx) => `/3d_frames/f_${idx}.jpg`,
 }: BuildingViewerProps) => {
