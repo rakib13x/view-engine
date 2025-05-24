@@ -30,6 +30,8 @@
   },
   "private": true,
   "dependencies": {
+    "@react-three/drei": "^10.0.8",
+    "@react-three/fiber": "^9.1.2",
     "@types/three": "^0.176.0",
     "clsx": "^2.1.1",
     "firebase": "^11.8.0",

@@ -4,8 +4,13 @@ import Floor from "../../entities/Floor";
 interface FloorGridProps {
   floor: Floor;
   quadrantSize: number;
-  /** Enable a full-floor vertical gradient overlay on faces */
   gradient?: boolean;
+}
+
+enum NeighborState {
+  linked = "linked",
+  edge = "edge",
+  foreign = "foreign",
 }
 
 const FloorGrid = ({
@@ -168,12 +173,6 @@ const FloorGrid = ({
   );
 };
 
-enum NeighborState {
-  linked = "linked",
-  edge = "edge",
-  foreign = "foreign",
-}
-
 interface QuadrantFacesProps {
   size: number;
   floorHeight: number;
@@ -256,7 +255,7 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
           width: `${size}px`,
           height: `${size}px`,
           transform: `translateZ(${floorHeight / 2}px)`,
-          opacity: 0.7,
+          opacity: 0.4,
           borderTop:
             neighborState.top !== NeighborState.linked ? borderStyle : "none",
           borderRight:
@@ -284,7 +283,7 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
           width: `${size}px`,
           height: `${size}px`,
           transform: `translateZ(-${floorHeight / 2}px)`,
-          opacity: 0.7,
+          opacity: 0.4,
           borderTop:
             neighborState.top !== NeighborState.linked ? borderStyle : "none",
           borderRight:
@@ -329,7 +328,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
     return {
       backgroundImage:
         inWallOnEdge && !outWallOnEdge
-          ? rightInWall == NeighborState.edge
+          ? rightInWall === NeighborState.edge
             ? `linear-gradient(${isVertical ? 'to left' : 'to bottom'}, ${getWallColor()}, transparent)`
             : `linear-gradient(${isVertical ? 'to right' : 'to top'}, ${getWallColor()}, transparent)`
           : undefined,
@@ -349,7 +348,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
             height: `${floorHeight}px`,
             transform: `translateZ(-${floorHeight / 2}px) rotateX(90deg)`,
             transformOrigin: "top center",
-            opacity: 0.7,
+            opacity: 0.4,
             borderTop: borderStyle,
             borderBottom: borderStyle,
             borderLeft:
@@ -381,7 +380,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
               floorHeight / 2
             }px) translateY(${size}px) rotateX(90deg)`,
             transformOrigin: "top center",
-            opacity: 0.7,
+            opacity: 0.4,
             borderTop: borderStyle,
             borderBottom: borderStyle,
             borderLeft:
@@ -411,7 +410,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
             height: `${size}px`,
             transform: `translateZ(-${floorHeight / 2}px) rotateY(-90deg)`,
             transformOrigin: "center left",
-            opacity: 0.7,
+            opacity: 0.4,
             borderLeft: borderStyle,
             borderRight: borderStyle,
             borderTop: neighborState.top !== NeighborState.linked ? borderStyle : "none",
@@ -435,7 +434,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
             height: `${size}px`,
             transform: `translateZ(-${floorHeight / 2}px) translateX(${size}px) rotateY(-90deg)`,
             transformOrigin: "center left",
-            opacity: 0.7,
+            opacity: 0.4,
             borderLeft: borderStyle,
             borderRight: borderStyle,
             borderTop: neighborState.top !== NeighborState.linked ? borderStyle : "none",

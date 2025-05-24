@@ -1,5 +1,6 @@
 import { useCallback, useState, useRef, useEffect } from "react";
 import Building from "../../entities/Building";
+import FloorGrid from "./FloorGrid";
 
 type BuildingViewerProps = {
   building: Building;
@@ -11,26 +12,21 @@ type BuildingViewerProps = {
 
 const BuildingViewer = ({
   building,
-  frameCount = 201,
-  quadrantSize = 80,
-  tiltAngle = 40,
-  getFrameUrl = (idx) =>
-    `/frames/Sequence_${String(idx).padStart(5, "0")}.webp`,
+  frameCount = 120,
+  quadrantSize = 40,
+  tiltAngle = 20,
+  getFrameUrl = (idx) => `/3d_frames/f_${idx}.jpg`,
 }: BuildingViewerProps) => {
-  const {
-    rotationY,
-    frameIndex,
-    nextFrame,
-    prevFrame,
-  } = useCubeRotation(frameCount);
+  const { rotationY, frameIndex, nextFrame, prevFrame } =
+    useCubeRotation(frameCount);
   const intervalRef = useRef<number | null>(null);
-  console.log(building, quadrantSize, tiltAngle)
+  console.log(building, quadrantSize, tiltAngle);
   // Mouse hold handlers
   const handleMouseDown = useCallback(
-    (action: 'next' | 'prev') => {
-      action === 'next' ? nextFrame() : prevFrame();
+    (action: "next" | "prev") => {
+      action === "next" ? nextFrame() : prevFrame();
       intervalRef.current = window.setInterval(() => {
-        action === 'next' ? nextFrame() : prevFrame();
+        action === "next" ? nextFrame() : prevFrame();
       }, 500);
     },
     [nextFrame, prevFrame]
@@ -46,15 +42,15 @@ const BuildingViewer = ({
   // Keyboard handlers
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') nextFrame();
-      if (e.key === 'ArrowLeft') prevFrame();
+      if (e.key === "ArrowRight") nextFrame();
+      if (e.key === "ArrowLeft") prevFrame();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [nextFrame, prevFrame]);
 
   return (
-    <div className="relative flex justify-center items-center h-screen w-full bg-black">
+    <div className="flex justify-center items-center h-screen w-full bg-black">
       {/* Current angle info */}
       <div className="absolute top-4 right-4 z-20 bg-black bg-opacity-50 text-white text-sm p-2 rounded">
         Angle: {rotationY.toFixed(2)}°, Frame: {frameIndex}
@@ -70,41 +66,35 @@ const BuildingViewer = ({
 
       {/* Left / Right buttons */}
       <button
-        onMouseDown={() => handleMouseDown('prev')}
+        onMouseDown={() => handleMouseDown("prev")}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
-        className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10 
-                   bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold 
+        className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10
+                   bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold
                    p-3 rounded-full"
       >
         ‹
       </button>
       <button
-        onMouseDown={() => handleMouseDown('next')}
+        onMouseDown={() => handleMouseDown("next")}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
-        className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10 
-                   bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold 
+        className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10
+                   bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold
                    p-3 rounded-full"
       >
         ›
       </button>
 
       {/* 3D grid overlay */}
-      {/* <div
-        className="relative z-1"
-        style={{ perspective: "2000px", perspectiveOrigin: "10% 600px" }}
-      >
+      <div style={{ perspective: "1000px", perspectiveOrigin: "0% 0px" }}>
         <div
-          className="transform-style-preserve-3d"
           style={{
-            transform: `
-              rotateX(-${tiltAngle}deg)
-              rotateY(${rotationY + tiltAngle}deg)
-              rotateX(90deg)
-            `,
+            transform: `translateY(107px) rotateX(-13deg) rotateY(-${rotationY}deg) rotateX(90deg)`,
+            transformStyle: "preserve-3d",
           }}
         >
+          {/* <AxisWidget /> */}
           {building.floors.map((floor) => (
             <FloorGrid
               key={floor.id}
@@ -113,7 +103,7 @@ const BuildingViewer = ({
             />
           ))}
         </div>
-      </div> */}
+      </div>
     </div>
   );
 };
