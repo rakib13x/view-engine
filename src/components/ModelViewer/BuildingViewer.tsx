@@ -87,10 +87,10 @@ const BuildingViewer = ({
       </button>
 
       {/* 3D grid overlay */}
-      <div style={{ perspective: "1000px", perspectiveOrigin: "0% 0px" }}>
+      <div style={{ perspective: "930px", perspectiveOrigin: "0% 0px" }}>
         <div
           style={{
-            transform: `translateY(107px) rotateX(-13deg) rotateY(-${rotationY}deg) rotateX(90deg)`,
+            transform: `translateY(98px) rotateX(-14deg) rotateY(-${rotationY}deg) rotateX(90deg)`,
             transformStyle: "preserve-3d",
           }}
         >
