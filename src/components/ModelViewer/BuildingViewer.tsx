@@ -57,12 +57,12 @@ const BuildingViewer = ({
       </div>
 
       {/* 2D background */}
-      <img
+      {/* <img
         src={getFrameUrl(frameIndex)}
         alt={`Frame ${frameIndex}`}
         className="absolute inset-0 w-full h-full object-cover"
         draggable={false}
-      />
+      /> */}
 
       {/* Left / Right buttons */}
       <button
