@@ -221,7 +221,7 @@ const generateEdgeGradients = (
 
   return gradients.join(", ");
 };
-const borderStyle = "1px dashed #43ECFF6E";
+const borderStyle = "1px dashed #9EF3FC66";
 
 // Renders the top and bottom faces of a quadrant, with optional gradient overlay
 export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
@@ -258,7 +258,7 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
           width: `${size}px`,
           height: `${size}px`,
           transform: `translateZ(${floorHeight / 2}px)`,
-          opacity: 0.4,
+          opacity: 0.1,
           borderTop:
             neighborState.top !== NeighborState.linked ? borderStyle : "none",
           borderRight:
@@ -286,7 +286,7 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
           width: `${size}px`,
           height: `${size}px`,
           transform: `translateZ(-${floorHeight / 2}px)`,
-          opacity: 0.4,
+          opacity: 0.1,
           borderTop:
             neighborState.top !== NeighborState.linked ? borderStyle : "none",
           borderRight:
@@ -314,9 +314,9 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
   neighborState,
 }) => {
   if (!aptId) return null;
-  const getWallColor = () => {
+  const getWallColor = (isInner : boolean = false) => {
     if (!aptId) return "#1a1a1a"; // bg-gray-900
-    return isHovered ? "#0891b2" : "#155e75"; // hoverBgClass and bg-cyan-800
+    return isHovered ? "#0891b2" : isInner ? "#155F7545" : "#155F7532"; // hoverBgClass and bg-cyan-800
   };
 
   const getWallStyle = (
@@ -335,10 +335,10 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
           ? rightInWall === NeighborState.edge
             ? `linear-gradient(${
                 isVertical ? "to left" : "to bottom"
-              }, ${getWallColor()}, transparent)`
+              }, ${getWallColor(true)}, transparent)`
             : `linear-gradient(${
                 isVertical ? "to right" : "to top"
-              }, ${getWallColor()}, transparent)`
+              }, ${getWallColor(true)}, transparent)`
           : undefined,
       backgroundColor: outWallOnEdge ? getWallColor() : "transparent",
       backgroundBlendMode: "overlay",
@@ -356,7 +356,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
             height: `${floorHeight}px`,
             transform: `translateZ(-${floorHeight / 2}px) rotateX(90deg)`,
             transformOrigin: "top center",
-            opacity: 0.4,
+            opacity: 1,
             backfaceVisibility: "hidden",
             borderTop: borderStyle,
             borderBottom: borderStyle,
@@ -389,7 +389,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
               floorHeight / 2
             }px) translateY(${size}px) rotateX(-90deg)`,
             transformOrigin: "top center",
-            opacity: 0.4,
+            opacity: 1,
             backfaceVisibility: "hidden",
             borderTop: borderStyle,
             borderBottom: borderStyle,
@@ -420,7 +420,7 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
             height: `${size}px`,
             transform: `translateZ(-${floorHeight / 2}px) rotateY(-90deg)`,
             transformOrigin: "center left",
-            opacity: 0.4,
+            opacity: 1,
             backfaceVisibility: "hidden",
             borderLeft: borderStyle,
             borderRight: borderStyle,

@@ -6,7 +6,7 @@ const floor1: Floor = {
   floorIndex: 0,
   xGridAxisSize: 10,
   yGridAxisSize: 16,
-  height: 80,
+  height: 70,
   apartments: [
     {
       id: "A1",
@@ -31,7 +31,7 @@ const floor2: Floor = {
   floorIndex: 1,
   xGridAxisSize: 10,
   yGridAxisSize: 16,
-  height: 80,
+  height: 70,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)
@@ -71,7 +71,7 @@ const floor3: Floor = {
   floorIndex: 2,
   xGridAxisSize: 10,
   yGridAxisSize: 16,
-  height: 80,
+  height: 70,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)
@@ -111,7 +111,7 @@ const floor4: Floor = {
   floorIndex: 3,
   xGridAxisSize: 10,
   yGridAxisSize: 16,
-  height: 80,
+  height: 70,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)
@@ -151,7 +151,7 @@ const floor5: Floor = {
   floorIndex: 4,
   xGridAxisSize: 10,
   yGridAxisSize: 16,
-  height: 80,
+  height: 70,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)

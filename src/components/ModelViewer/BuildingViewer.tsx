@@ -57,12 +57,12 @@ const BuildingViewer = ({
       </div>
 
       {/* 2D background */}
-      {/* <img
+      <img
         src={getFrameUrl(frameIndex)}
         alt={`Frame ${frameIndex}`}
         className="absolute inset-0 w-full h-full object-cover"
         draggable={false}
-      /> */}
+      />
 
       {/* Left / Right buttons */}
       <button
@@ -90,7 +90,7 @@ const BuildingViewer = ({
       <div style={{ perspective: "930px", perspectiveOrigin: "0% 0px" }}>
         <div
           style={{
-            transform: `translateY(98px) rotateX(-14deg) rotateY(-${rotationY}deg) rotateX(90deg)`,
+            transform: `translateY(85px) rotateX(-14deg) rotateY(-${rotationY}deg) rotateX(90deg)`,
             transformStyle: "preserve-3d",
           }}
         >
