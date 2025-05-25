@@ -1,179 +1,6 @@
 import { useState } from "react";
-import Floor from "../../entities/Floor";
+import { NeighborState } from "./BuildingViewer";
 
-interface FloorGridProps {
-  floor: Floor;
-  quadrantSize: number;
-  gradient?: boolean;
-}
-
-enum NeighborState {
-  linked = "linked",
-  edge = "edge",
-  foreign = "foreign",
-}
-
-const FloorGrid = ({
-  floor,
-  quadrantSize,
-  gradient = false,
-}: FloorGridProps) => {
-  const { xGridAxisSize, yGridAxisSize, apartments } = floor;
-  const [hoveredApartment, setHoveredApartment] = useState<string | null>(null);
-
-  const totalCells = xGridAxisSize * yGridAxisSize;
-  const quadrantMap = new Map<number, string>();
-  const firstQuadrantMap = new Map<string, number>();
-
-  apartments.forEach((apt) => {
-    const sorted = [...apt.quadrants].sort((a, b) => a - b);
-    sorted.forEach((q) => quadrantMap.set(q, apt.id));
-    if (sorted.length > 0) firstQuadrantMap.set(apt.id, sorted[0]);
-  });
-
-  const getNeighborState = (
-    q: number,
-    dx: number,
-    dy: number
-  ): NeighborState => {
-    const row = Math.floor((q - 1) / xGridAxisSize);
-    const col = (q - 1) % xGridAxisSize;
-    const newRow = row + dy;
-    const newCol = col + dx;
-    if (
-      newRow < 0 ||
-      newRow >= yGridAxisSize ||
-      newCol < 0 ||
-      newCol >= xGridAxisSize
-    )
-      return NeighborState.edge;
-    const neighborQ = newRow * xGridAxisSize + newCol + 1;
-    return quadrantMap.get(neighborQ) !== quadrantMap.get(q)
-      ? NeighborState.foreign
-      : NeighborState.linked;
-  };
-
-  const gridStyle = {
-    gridTemplateColumns: `repeat(${xGridAxisSize}, ${quadrantSize}px)`,
-    gridTemplateRows: `repeat(${yGridAxisSize}, ${quadrantSize}px)`,
-    width: quadrantSize * xGridAxisSize,
-    height: quadrantSize * yGridAxisSize,
-  };
-
-  // gradient overlay style on faces container
-  const facesWrapperStyle: React.CSSProperties = gradient
-    ? {
-        backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 50%, rgba(0,0,0,0.7) 100%)`,
-        backgroundBlendMode: "overlay",
-      }
-    : {};
-  console.log(facesWrapperStyle);
-  return (
-    <div
-      className="absolute"
-      style={{
-        width: quadrantSize * xGridAxisSize,
-        height: quadrantSize * yGridAxisSize,
-        transform: `translateX(-50%) translateY(-50%) translateZ(${
-          floor.floorIndex * floor.height
-        }px)`,
-        transformOrigin: "center center",
-        transformStyle: "preserve-3d",
-      }}
-    >
-      {/* Faces layer with optional full-floor gradient */}
-      <div
-        className="grid"
-        style={{
-          ...gridStyle,
-          ...facesWrapperStyle,
-          transformStyle: "preserve-3d",
-        }}
-      >
-        {Array.from({ length: totalCells }, (_, i) => {
-          const q = i + 1;
-          const aptId = quadrantMap.get(q) || undefined;
-          const isFirst = aptId ? firstQuadrantMap.get(aptId) === q : false;
-
-          const neighborStates = {
-            top: getNeighborState(q, 0, -1),
-            right: getNeighborState(q, 1, 0),
-            bottom: getNeighborState(q, 0, 1),
-            left: getNeighborState(q, -1, 0),
-          };
-
-          return (
-            <div
-              key={`face-wrap-${q}`}
-              className="relative"
-              style={{ transformStyle: "preserve-3d" }}
-              onMouseEnter={() => setHoveredApartment(aptId || null)}
-              onMouseLeave={() => setHoveredApartment(null)}
-            >
-              <QuadrantFaces
-                size={quadrantSize}
-                floorHeight={floor.height}
-                aptId={aptId}
-                isFirst={!!isFirst}
-                isHovered={aptId === hoveredApartment}
-                hoverBgClass="bg-cyan-700"
-                onHover={setHoveredApartment}
-                neighborState={neighborStates}
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Walls layer */}
-      <div
-        className="grid"
-        style={{
-          ...gridStyle,
-          position: "absolute",
-          top: 0,
-          left: 0,
-          pointerEvents: "auto",
-          transformStyle: "preserve-3d",
-        }}
-      >
-        {Array.from({ length: totalCells }, (_, i) => {
-          const q = i + 1;
-          const aptId = quadrantMap.get(q) || undefined;
-          const isFirst = aptId ? firstQuadrantMap.get(aptId) === q : false;
-
-          const neighborStates = {
-            top: getNeighborState(q, 0, -1),
-            right: getNeighborState(q, 1, 0),
-            bottom: getNeighborState(q, 0, 1),
-            left: getNeighborState(q, -1, 0),
-          };
-
-          return (
-            <div
-              key={`wall-wrap-${q}`}
-              className="relative"
-              style={{ transformStyle: "preserve-3d" }}
-              onMouseEnter={() => setHoveredApartment(aptId || null)}
-              onMouseLeave={() => setHoveredApartment(null)}
-            >
-              <QuadrantWalls
-                isFirst={isFirst}
-                size={quadrantSize}
-                floorHeight={floor.height}
-                aptId={aptId}
-                isHovered={aptId === hoveredApartment}
-                hoverBgClass="bg-cyan-700"
-                onHover={setHoveredApartment}
-                neighborState={neighborStates}
-              />
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
 
 interface QuadrantFacesProps {
   size: number;
@@ -221,7 +48,7 @@ const generateEdgeGradients = (
 
   return gradients.join(", ");
 };
-const borderStyle = "1px dashed #9EF3FC66";
+const borderStyle = "1px dashed #FFFFFFFF";
 const borderStyleFaces = "1px dashed #9EF3FCB0";
 
 // Renders the top and bottom faces of a quadrant, with optional gradient overlay
@@ -246,7 +73,7 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
   const getEdgeColor = () => {
     if (!isOnEdge) return "transparent";
     if (!aptId) return "#1a1a1a";
-    return isHovered ? "#0891b2" : "#155e75";
+    return isHovered ? "#00FF00" : "#0090BBFF";
   };
 
   const edgeColor = getEdgeColor();
@@ -309,12 +136,12 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
   
   const getWallColor = (isInner: boolean = false) => {
     if (!aptId) return "#1a1a1a";
-    return isHovered ? "#0891b2" : isInner ? "#155F7545" : "#155F7532";
+    return isHovered ? "#00C100FF" : isInner ? "#000000FF" : "#000000FF";
   };
 
   // Helper function to determine border style
   const getBorder = (state: NeighborState) => 
-    state === NeighborState.edge ? borderStyle : "none";
+    state === NeighborState.edge || state !== NeighborState.linked ? borderStyle : "none";
 
   const getWallStyle = (
     isVertical: boolean,
@@ -455,5 +282,3 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
     </>
   );
 };
-
-export default FloorGrid;
