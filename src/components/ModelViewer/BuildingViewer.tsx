@@ -14,15 +14,22 @@ const BuildingViewer = ({
   building,
   frameCount = 120,
   quadrantSize = 38,
-  tiltAngle = 20,
   getFrameUrl = (idx) => `/3d_frames/f_${idx}.jpg`,
 }: BuildingViewerProps) => {
-  const { rotationY, frameIndex, nextFrame, prevFrame } =
-    useCubeRotation(frameCount);
+  const {
+    rotationY,
+    frameIndex,
+    nextFrame,
+    prevFrame,
+    handleDragStart,
+    handleDragMove,
+    handleDragEnd,
+  } = useCubeRotation(frameCount);
+
   const intervalRef = useRef<number | null>(null);
-  console.log(building, quadrantSize, tiltAngle);
+
   // Mouse hold handlers
-  const handleMouseDown = useCallback(
+  const handleMouseDownButton = useCallback(
     (action: "next" | "prev") => {
       action === "next" ? nextFrame() : prevFrame();
       intervalRef.current = window.setInterval(() => {
@@ -32,13 +39,13 @@ const BuildingViewer = ({
     [nextFrame, prevFrame]
   );
 
-  const handleMouseUp = useCallback(() => {
+  const handleMouseUpButton = useCallback(() => {
     if (intervalRef.current !== null) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
   }, []);
-  console.log(getFrameUrl(frameIndex));
+
   // Keyboard handlers
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -50,8 +57,14 @@ const BuildingViewer = ({
   }, [nextFrame, prevFrame]);
 
   return (
-    <div className="flex justify-center items-center h-screen w-full bg-black">
-      {/* your entire viewer content goes here */}
+    <div
+      className="flex justify-center items-center h-screen w-full bg-black"
+      onMouseDown={handleDragStart}
+      onMouseMove={handleDragMove}
+      onMouseUp={handleDragEnd}
+      onMouseLeave={handleDragEnd}
+    >
+      {/* Overlay gradient */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -63,12 +76,13 @@ const BuildingViewer = ({
         )`,
         }}
       />
-      {/* Current angle info */}
+
+      {/* Info panel */}
       <div className="absolute top-4 right-4 z-20 bg-black bg-opacity-50 text-white text-sm p-2 rounded">
         Angle: {rotationY.toFixed(2)}°, Frame: {frameIndex}
       </div>
 
-      {/* 2D background */}
+      {/* Background image */}
       <img
         src={getFrameUrl(frameIndex)}
         alt={`Frame ${frameIndex}`}
@@ -76,11 +90,11 @@ const BuildingViewer = ({
         draggable={false}
       />
 
-      {/* Left / Right buttons */}
+      {/* Navigation buttons */}
       <button
-        onMouseDown={() => handleMouseDown("prev")}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        onMouseDown={() => handleMouseDownButton("prev")}
+        onMouseUp={handleMouseUpButton}
+        onMouseLeave={handleMouseUpButton}
         className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10
                    bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold
                    p-3 rounded-full"
@@ -88,9 +102,9 @@ const BuildingViewer = ({
         ‹
       </button>
       <button
-        onMouseDown={() => handleMouseDown("next")}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        onMouseDown={() => handleMouseDownButton("next")}
+        onMouseUp={handleMouseUpButton}
+        onMouseLeave={handleMouseUpButton}
         className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10
                    bg-white bg-opacity-20 hover:bg-opacity-40 text-white font-bold
                    p-3 rounded-full"
@@ -106,7 +120,6 @@ const BuildingViewer = ({
             transformStyle: "preserve-3d",
           }}
         >
-          {/* <AxisWidget /> */}
           {building.floors.map((floor) => (
             <FloorGrid
               key={floor.id}
@@ -120,12 +133,9 @@ const BuildingViewer = ({
   );
 };
 
-function useCubeRotation(frameCount: number) {
-  // rotationY state uses floats
+function useCubeRotation(frameCount: number, dragSpeed: number = 0.5) {
   const [rotationY, setRotationY] = useState(0);
   const stepAngle = 360 / frameCount;
-
-  // Derive nearest frame index from rotationY
   const frameIndex = Math.round(rotationY / stepAngle) % frameCount;
 
   const nextFrame = useCallback(() => {
@@ -136,7 +146,35 @@ function useCubeRotation(frameCount: number) {
     setRotationY((r) => (r - stepAngle + 360) % 360);
   }, [stepAngle]);
 
-  return { rotationY, frameIndex, stepAngle, nextFrame, prevFrame };
+  // Drag state
+  const [isDragging, setIsDragging] = useState(false);
+  const lastXRef = useRef(0);
+
+  const handleDragStart = useCallback((e: React.MouseEvent) => {
+    setIsDragging(true);
+    lastXRef.current = e.clientX;
+  }, []);
+
+  const handleDragMove = useCallback((e: React.MouseEvent) => {
+    if (!isDragging) return;
+    const deltaX = e.clientX - lastXRef.current;
+    lastXRef.current = e.clientX;
+    setRotationY((r) => (r + deltaX * dragSpeed + 360) % 360);
+  }, [isDragging, dragSpeed]);
+
+  const handleDragEnd = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  return {
+    rotationY,
+    frameIndex,
+    nextFrame,
+    prevFrame,
+    handleDragStart,
+    handleDragMove,
+    handleDragEnd,
+  };
 }
 
 export default BuildingViewer;
