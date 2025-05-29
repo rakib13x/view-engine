@@ -15,7 +15,7 @@ const BuildingViewer = ({
   building,
   frameCount = 120,
   quadrantSize = 38,
-  getFrameUrl = (idx) => `/3d_frames/f_${idx}.jpg`,
+  getFrameUrl = (idx) => `/frames_new/frame_${idx+1}.jpg`,
 }: BuildingViewerProps) => {
   const {
     rotationY,
@@ -67,23 +67,10 @@ const BuildingViewer = ({
       onMouseUp={handleDragEnd}
       onMouseLeave={handleDragEnd}
     >
-      {/* Overlay gradient */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          zIndex: 30,
-          background: `radial-gradient(
-          circle at center,
-          rgba(0,0,0,0) 40%,
-          rgba(0,0,0,0.5) 100%
-        )`,
-        }}
-      />
-
       {/* Info panel */}
-      <div className="absolute top-4 right-4 z-20 bg-black bg-opacity-50 text-white text-sm p-2 rounded">
+      {/* <div className="absolute top-4 right-4 z-20 bg-black bg-opacity-50 text-white text-sm p-2 rounded">
         Angle: {rotationY.toFixed(2)}°, Frame: {frameIndex}
-      </div>
+      </div> */}
 
       {/* Background image */}
       <img
@@ -94,7 +81,7 @@ const BuildingViewer = ({
       />
 
       {/* Navigation buttons */}
-      <button
+      {/* <button
         onMouseDown={() => handleMouseDownButton("prev")}
         onMouseUp={handleMouseUpButton}
         onMouseLeave={handleMouseUpButton}
@@ -113,7 +100,7 @@ const BuildingViewer = ({
                    p-3 rounded-full"
       >
         ›
-      </button>
+      </button> */}
 
       {/* 3D grid overlay with simple opacity transition */}
       {!isRotating && (

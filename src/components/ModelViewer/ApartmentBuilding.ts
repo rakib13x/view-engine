@@ -1,12 +1,17 @@
 import Building from "../../entities/Building";
 import Floor from "../../entities/Floor";
 
+
+const height = 30;
+const xGridAxisSize = 13;
+const yGridAxisSize = 23;
+
 const floor1: Floor = {
   id: "Floor1",
   floorIndex: 0,
-  xGridAxisSize: 10,
-  yGridAxisSize: 16,
-  height: 70,
+  xGridAxisSize: xGridAxisSize,
+  yGridAxisSize: yGridAxisSize,
+  height: height,
   apartments: [
     {
       id: "A1",
@@ -29,9 +34,9 @@ const floor1: Floor = {
 const floor2: Floor = {
   id: "Floor2",
   floorIndex: 1,
-  xGridAxisSize: 10,
-  yGridAxisSize: 16,
-  height: 70,
+  xGridAxisSize: xGridAxisSize,
+  yGridAxisSize: yGridAxisSize,
+  height: height,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)
@@ -69,9 +74,9 @@ const floor2: Floor = {
 const floor3: Floor = {
   id: "Floor3",
   floorIndex: 2,
-  xGridAxisSize: 10,
-  yGridAxisSize: 16,
-  height: 70,
+  xGridAxisSize: xGridAxisSize,
+  yGridAxisSize: yGridAxisSize,
+  height: height,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)
@@ -109,9 +114,9 @@ const floor3: Floor = {
 const floor4: Floor = {
   id: "Floor4",
   floorIndex: 3,
-  xGridAxisSize: 10,
-  yGridAxisSize: 16,
-  height: 70,
+  xGridAxisSize: xGridAxisSize,
+  yGridAxisSize: yGridAxisSize,
+  height: height,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)
@@ -149,9 +154,9 @@ const floor4: Floor = {
 const floor5: Floor = {
   id: "Floor5",
   floorIndex: 4,
-  xGridAxisSize: 10,
-  yGridAxisSize: 16,
-  height: 70,
+  xGridAxisSize: xGridAxisSize,
+  yGridAxisSize: yGridAxisSize,
+  height: height,
   apartments: [
     {
       id: "A1", // Left section (columns 1-5)
