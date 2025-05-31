@@ -11,11 +11,11 @@ const OVERLAY_WIDTH_PERCENT = 80;
 const OVERLAY_MIN_WIDTH_PIXEL = 300;
 
 export const Overlay3D: React.FC<OverlayProps> = ({ floorList }) => (
-  <div className="absolute w-full h-full overflow-hidden">
+  <div className="absolute w-full h-full overflow-hidden bg-slate-600">
     <div
       className="relative w-full h-full flex justify-center items-center"
       style={{
-        transform: "rotateX(70deg) rotateZ(-135deg)",
+        transform: "rotateX(70deg) rotateZ(45deg)",
         transformStyle: "preserve-3d",
       }}
     >
@@ -115,17 +115,19 @@ export const FloorGrid: React.FC<FloorGridProps> = ({ floor }) => {
 
   return (
     <div
-      className="absolute w-full flex justify-center items-center"
+      className="relative flex justify-center items-center"
       style={{
         width: `${OVERLAY_WIDTH_PERCENT}%`,
         minWidth: `${OVERLAY_MIN_WIDTH_PIXEL}px`,
         transform: `translateZ(${
           floor.floorIndex * cellWidth * floor.height
         }px)`,
+        top: 0,
+        left: 0,
         transformStyle: "preserve-3d",
       }}
     >
-      <div className="grid relative w-full h-full" style={gridStyles}>
+      <div className="grid w-full h-full" style={gridStyles}>
         {Array.from({ length: totalCells }, (_, i) => {
           const cellIndex = i + 1;
           const apartmentId = cellOwnerMap.get(cellIndex) ?? null;
@@ -133,40 +135,41 @@ export const FloorGrid: React.FC<FloorGridProps> = ({ floor }) => {
             apartmentId !== null && apartmentId === hoveredAptId;
           const neighbors = getNeighborStates(cellIndex);
 
-            return (
-                       <div
-                         key={cellIndex}
-                         className="relative w-full h-full"
-                         ref={cellIndex === 1 ? firstCellRef : undefined}
-                         style={{
-                           transformStyle: "preserve-3d",
-                         }}
-                       >
-                         {apartmentId && (
-                           <>
-                             {/* 1) Quadrant Faces */}
-                             <QuadrantFaces
-                               floorHeight={cellWidth * floor.height}
-                               aptId={apartmentId}
-                               isHovered={isHovered}
-                               hoverBgClass="bg-cyan-700"
-                               onHover={setHoveredAptId}
-                               neighborState={neighbors}
-                             />
-            
-                             {/* 2) Quadrant Walls (rendered on the same parent, positioned absolutely) */}
-                             <QuadrantWalls
-                               floorHeight={cellWidth * floor.height}
-                               aptId={apartmentId}
-                               isHovered={isHovered}
-                               hoverBgClass="bg-cyan-700"
-                               onHover={setHoveredAptId}
-                               neighborState={neighbors}
-                             />
-                           </>
-                         )}
-                       </div>
-                     );
+          return (
+            <div
+              key={cellIndex}
+              className="relative aspect-square"
+              ref={cellIndex === 1 ? firstCellRef : undefined}
+              style={{
+                width: "1fr",
+                transformStyle: "preserve-3d",
+              }}
+            >
+              {apartmentId && (
+                <>
+                  {/* 1) Quadrant Faces */}
+                  <QuadrantFaces
+                    floorHeight={cellWidth * floor.height}
+                    aptId={apartmentId}
+                    isHovered={isHovered}
+                    hoverBgClass="bg-cyan-700"
+                    onHover={setHoveredAptId}
+                    neighborState={neighbors}
+                  />
+
+                  {/* 2) Quadrant Walls (rendered on the same parent, positioned absolutely) */}
+                  <QuadrantWalls
+                    floorHeight={cellWidth * floor.height}
+                    aptId={apartmentId}
+                    isHovered={isHovered}
+                    hoverBgClass="bg-cyan-700"
+                    onHover={setHoveredAptId}
+                    neighborState={neighbors}
+                  />
+                </>
+              )}
+            </div>
+          );
         })}
       </div>
     </div>
