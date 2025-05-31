@@ -2,6 +2,7 @@ import { useCallback, useState, useRef, useEffect } from "react";
 import Building from "../../entities/Building";
 import { QuadrantFaces, QuadrantWalls } from "./FloorGrid";
 import Floor from "../../entities/Floor";
+import { Overlay3D } from "./Overlay";
 
 type BuildingViewerProps = {
   building: Building;
@@ -15,7 +16,7 @@ const BuildingViewer = ({
   building,
   frameCount = 120,
   quadrantSize = 38,
-  getFrameUrl = (idx) => `/frames_new/frame_${idx+1}.jpg`,
+  getFrameUrl = (idx) => `/frames_new/frame_${idx + 1}.jpg`,
 }: BuildingViewerProps) => {
   const {
     rotationY,
@@ -61,7 +62,7 @@ const BuildingViewer = ({
 
   return (
     <div
-      className="flex justify-center items-center h-screen w-full bg-black"
+      className="flex justify-center items-center h-screen w-full bg-blue"
       onMouseDown={handleDragStart}
       onMouseMove={handleDragMove}
       onMouseUp={handleDragEnd}
@@ -73,12 +74,12 @@ const BuildingViewer = ({
       </div> */}
 
       {/* Background image */}
-      <img
+      {/* <img
         src={getFrameUrl(frameIndex)}
         alt={`Frame ${frameIndex}`}
         className="absolute inset-0 w-full h-full object-cover"
         draggable={false}
-      />
+      /> */}
 
       {/* Navigation buttons */}
       {/* <button
@@ -103,8 +104,11 @@ const BuildingViewer = ({
       </button> */}
 
       {/* 3D grid overlay with simple opacity transition */}
-      {!isRotating && (
-        <div style={{
+      <Overlay3D floorList={building.floors} />
+      {/* {!isRotating && (
+        <div
+          className="w-full h-full relative"
+          style={{
           perspective: "930px",
           perspectiveOrigin: "0% 0px",
           opacity: opacity,
@@ -112,6 +116,7 @@ const BuildingViewer = ({
           pointerEvents: isRotating ? 'none' : 'auto'
         }}>
           <div
+          className="w-full h-full"
             style={{
               transform: `translateY(85px) rotateX(-14deg) rotateY(-${rotationY}deg) rotateX(90deg)`,
               transformStyle: "preserve-3d",
@@ -121,12 +126,12 @@ const BuildingViewer = ({
               <FloorGrid
                 key={floor.id}
                 floor={floor}
-                quadrantSize={quadrantSize}
+                quadrantSize={5}
               />
             ))}
           </div>
         </div>
-      )}
+      )} */}
     </div>
   );
 };
@@ -165,11 +170,14 @@ function useCubeRotation(frameCount: number, dragSpeed: number = 0.5) {
   const [isDragging, setIsDragging] = useState(false);
   const lastXRef = useRef(0);
 
-  const handleDragStart = useCallback((e: React.MouseEvent) => {
-    setIsDragging(true);
-    lastXRef.current = e.clientX;
-    updateRotationState();
-  }, [updateRotationState]);
+  const handleDragStart = useCallback(
+    (e: React.MouseEvent) => {
+      setIsDragging(true);
+      lastXRef.current = e.clientX;
+      updateRotationState();
+    },
+    [updateRotationState]
+  );
 
   const handleDragMove = useCallback(
     (e: React.MouseEvent) => {
@@ -215,6 +223,13 @@ export enum NeighborState {
   foreign = "foreign",
 }
 
+interface NeighborStateList {
+  left: NeighborState;
+  top: NeighborState;
+  right: NeighborState;
+  bottom: NeighborState;
+}
+const widthOfOverlay = 20;
 const FloorGrid = ({
   floor,
   quadrantSize,
@@ -224,22 +239,27 @@ const FloorGrid = ({
   const [hoveredApartment, setHoveredApartment] = useState<string | null>(null);
 
   const totalCells = xGridAxisSize * yGridAxisSize;
-  const quadrantMap = new Map<number, string>();
-  const firstQuadrantMap = new Map<string, number>();
+  const cellMap = new Map<number, string>();
 
-  apartments.forEach((apt) => {
-    const sorted = [...apt.quadrants].sort((a, b) => a - b);
-    sorted.forEach((q) => quadrantMap.set(q, apt.id));
-    if (sorted.length > 0) firstQuadrantMap.set(apt.id, sorted[0]);
+  apartments.forEach((apartment) => {
+    const sortedAptCellAscending = [...apartment.quadrants].sort((a, b) => a - b);
+    sortedAptCellAscending.forEach((cell) => cellMap.set(cell, apartment.id));
   });
-
+  const getCellNeightborStates = (cell: number): NeighborStateList => {
+    return {
+      top: getNeighborState(cell, 0, -1),
+      right: getNeighborState(cell, 1, 0),
+      bottom: getNeighborState(cell, 0, 1),
+      left: getNeighborState(cell, -1, 0),
+    };
+  };
   const getNeighborState = (
-    q: number,
+    cell: number,
     dx: number,
     dy: number
   ): NeighborState => {
-    const row = Math.floor((q - 1) / xGridAxisSize);
-    const col = (q - 1) % xGridAxisSize;
+    const row = Math.floor((cell - 1) / xGridAxisSize);
+    const col = (cell - 1) % xGridAxisSize;
     const newRow = row + dy;
     const newCol = col + dx;
     if (
@@ -250,77 +270,54 @@ const FloorGrid = ({
     )
       return NeighborState.edge;
     const neighborQ = newRow * xGridAxisSize + newCol + 1;
-    return quadrantMap.get(neighborQ) !== quadrantMap.get(q)
+    return cellMap.get(neighborQ) !== cellMap.get(cell)
       ? NeighborState.foreign
       : NeighborState.linked;
   };
 
   const gridStyle = {
-    gridTemplateColumns: `repeat(${xGridAxisSize}, ${quadrantSize}px)`,
-    gridTemplateRows: `repeat(${yGridAxisSize}, ${quadrantSize}px)`,
-    width: quadrantSize * xGridAxisSize,
-    height: quadrantSize * yGridAxisSize,
+    gridTemplateColumns: `repeat(${xGridAxisSize}, 1fr)`,
+    gridTemplateRows: `repeat(${yGridAxisSize}, 1fr)`,
   };
-
-  // gradient overlay style on faces container
-  const facesWrapperStyle: React.CSSProperties = gradient
-    ? {
-        backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 50%, rgba(0,0,0,0.7) 100%)`,
-        backgroundBlendMode: "overlay",
-      }
-    : {};
-  console.log(facesWrapperStyle);
   return (
     <div
       className="absolute"
       style={{
-        width: quadrantSize * xGridAxisSize,
-        height: quadrantSize * yGridAxisSize,
-        transform: `translateX(-50%) translateY(-50%) translateZ(${
-          floor.floorIndex * floor.height
-        }px)`,
-        transformOrigin: "center center",
-        transformStyle: "preserve-3d",
+        width: `${widthOfOverlay}%`,
+        // transform: `translateX(-50%) translateY(-50%) translateZ(${
+        //   floor.floorIndex * floor.height
+        // }px)`,
+        // transformOrigin: "center center",
+        // transformStyle: "preserve-3d",
       }}
     >
       {/* Faces layer with optional full-floor gradient */}
       <div
-        className="grid"
+        className="grid w-full h-full"
         style={{
           ...gridStyle,
-          ...facesWrapperStyle,
-          transformStyle: "preserve-3d",
+          // transformStyle: "preserve-3d",
         }}
       >
         {Array.from({ length: totalCells }, (_, i) => {
-          const q = i + 1;
-          const aptId = quadrantMap.get(q) || undefined;
-          const isFirst = aptId ? firstQuadrantMap.get(aptId) === q : false;
-
-          const neighborStates = {
-            top: getNeighborState(q, 0, -1),
-            right: getNeighborState(q, 1, 0),
-            bottom: getNeighborState(q, 0, 1),
-            left: getNeighborState(q, -1, 0),
-          };
+          const cell = i + 1;
+          const apartmentId = cellMap.get(cell) || undefined;
 
           return (
             <div
-              key={`face-wrap-${q}`}
-              className="relative"
+              key={`face-wrap-${cell}`}
+              className="relative aspect-square w-full"
               style={{ transformStyle: "preserve-3d" }}
-              onMouseEnter={() => setHoveredApartment(aptId || null)}
+              onMouseEnter={() => setHoveredApartment(apartmentId || null)}
               onMouseLeave={() => setHoveredApartment(null)}
             >
               <QuadrantFaces
-                size={quadrantSize}
                 floorHeight={floor.height}
-                aptId={aptId}
-                isFirst={!!isFirst}
-                isHovered={aptId === hoveredApartment}
+                aptId={apartmentId!}
+                isHovered={apartmentId === hoveredApartment}
                 hoverBgClass="bg-cyan-700"
                 onHover={setHoveredApartment}
-                neighborState={neighborStates}
+                neighborState={getCellNeightborStates(cell)}
               />
             </div>
           );
@@ -328,7 +325,7 @@ const FloorGrid = ({
       </div>
 
       {/* Walls layer */}
-      <div
+      {/* <div
         className="grid"
         style={{
           ...gridStyle,
@@ -372,7 +369,7 @@ const FloorGrid = ({
             </div>
           );
         })}
-      </div>
+      </div> */}
     </div>
   );
 };

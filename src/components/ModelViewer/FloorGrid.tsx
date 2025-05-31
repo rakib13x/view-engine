@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { NeighborState } from "./BuildingViewer";
 
-
 interface QuadrantFacesProps {
-  size: number;
   floorHeight: number;
-  aptId?: string;
-  isFirst: boolean;
+  aptId: string;
   isHovered: boolean;
   hoverBgClass: string;
   onHover: (aptId: string | null) => void;
@@ -48,27 +45,24 @@ const generateEdgeGradients = (
 
   return gradients.join(", ");
 };
-const borderStyle = "1px dashed #FFFFFFFF";
+const borderStyle = "3px dashed #FFFFFFFF";
 const borderStyleFaces = "1px dashed #9EF3FCB0";
 
 // Renders the top and bottom faces of a quadrant, with optional gradient overlay
 export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
-  size,
   floorHeight,
   aptId,
-  isFirst,
   isHovered,
   onHover,
   neighborState,
 }) => {
-  if (!aptId) return null;
   const isOnEdge = Object.values(neighborState).some(
     (state) => state === NeighborState.edge
   );
 
   // Helper function for border logic
-  const getBorder = (state: NeighborState) => 
-    state === NeighborState.edge ? borderStyleFaces : "none";
+  const getBorder = (state: NeighborState) =>
+    state === NeighborState.edge ? borderStyle : "none";
 
   const getEdgeColor = () => {
     if (!isOnEdge) return "transparent";
@@ -81,67 +75,73 @@ export const QuadrantFaces: React.FC<QuadrantFacesProps> = ({
   const textColor = aptId ? "text-white" : "text-gray-600";
 
   return (
-    <>
+    <div
+      className="w-full h-full relative aspect-square"
+      style={{
+        top: 0,
+        left: 0,
+        transformStyle: "preserve-3d",
+      }}
+    >
       {/* Top face */}
       <div
-        className={`${textColor} transition-colors duration-300 absolute flex items-center justify-center`}
+        className={`${textColor} transition-colors duration-300 absolute w-full h-full`}
         style={{
-          width: `${size}px`,
-          height: `${size}px`,
-          transform: `translateZ(${floorHeight / 2}px)`,
-          opacity: 0.1,
+          transform: `translateZ(${floorHeight}px)`,
+          opacity: 1,
+          top: 0,
+          left: 0,
           borderTop: getBorder(neighborState.top),
           borderRight: getBorder(neighborState.right),
           borderBottom: getBorder(neighborState.bottom),
           borderLeft: getBorder(neighborState.left),
           backgroundImage: gradients,
-          backgroundColor: "transparent",
           backgroundBlendMode: "overlay",
         }}
         onMouseEnter={() => onHover(aptId || null)}
         onMouseLeave={() => onHover(null)}
-      >
-        {isFirst ? aptId : ""}
-      </div>
+      ></div>
 
       {/* Bottom face */}
       <div
-        className="transition-colors duration-300 absolute"
+        className="transition-colors duration-300 absolute w-full h-full"
         style={{
-          width: `${size}px`,
-          height: `${size}px`,
-          transform: `translateZ(-${floorHeight / 2}px)`,
-          opacity: 0.1,
+          opacity: 1,
+          top: 0,
+          left: 0,
           borderTop: getBorder(neighborState.top),
           borderRight: getBorder(neighborState.right),
           borderBottom: getBorder(neighborState.bottom),
           borderLeft: getBorder(neighborState.left),
-          backgroundImage: gradients,
-          backgroundColor: "transparent",
+          // backgroundImage: gradients,
+          backgroundColor: "#00FFFFCC",
           backgroundBlendMode: "overlay",
         }}
+        onMouseEnter={() => onHover(aptId || null)}
+        onMouseLeave={() => onHover(null)}
       />
-    </>
+    </div>
   );
 };
 
 export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
-  size,
+  onHover,
   floorHeight,
   aptId,
   isHovered,
   neighborState,
 }) => {
   if (!aptId) return null;
-  
+
   const getWallColor = (isInner: boolean = false) => {
     if (!aptId) return "#1a1a1a";
-    return isHovered ? "#00C100FF" : isInner ? "#000000FF" : "#000000FF";
+    return isHovered ? "#00C100FF" : isInner ? "#04FF2DFF" : "#00FF04FF";
   };
 
-  // Helper function to determine border style
-  const getBorder = (state: NeighborState) => 
-    state === NeighborState.edge || state !== NeighborState.linked ? borderStyle : "none";
+  const getBorder = (state: NeighborState) =>
+    state === NeighborState.edge || state !== NeighborState.linked
+      ? borderStyle
+      : "none";
 
   const getWallStyle = (
     isVertical: boolean,
@@ -159,8 +159,12 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
     if (inWallOnEdge && !outWallOnEdge) {
       backgroundColor = getWallColor(true);
       const direction = isVertical
-        ? rightInWall === NeighborState.edge ? "to left" : "to right"
-        : rightInWall === NeighborState.edge ? "to bottom" : "to top";
+        ? rightInWall === NeighborState.edge
+          ? "to left"
+          : "to right"
+        : rightInWall === NeighborState.edge
+        ? "to bottom"
+        : "to top";
       maskImage = `linear-gradient(${direction}, black, transparent)`;
       webkitMaskImage = maskImage;
     } else if (outWallOnEdge) {
@@ -179,17 +183,26 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
   };
 
   return (
-    <>
+    <div
+      className="w-full h-full absolute aspect-square"
+      style={{
+        top: 0,
+        left: 0,
+        transformStyle: "preserve-3d",
+      }}
+    >
       {/* Top Wall */}
       {neighborState.top !== NeighborState.linked && (
         <div
           className="transition-colors duration-300 absolute"
           style={{
-            width: `${size}px`,
+            width: `100%`,
             height: `${floorHeight}px`,
-            transform: `translateZ(-${floorHeight / 2}px) rotateX(90deg)`,
+            top: 0,
+            left: 0,
+            transform: `rotateX(90deg)`,
             transformOrigin: "top center",
-            opacity: 1,
+            opacity: 0,
             backfaceVisibility: "hidden",
             borderTop: getBorder(neighborState.top),
             borderBottom: getBorder(neighborState.top),
@@ -202,6 +215,8 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
               neighborState.right
             ),
           }}
+        onMouseEnter={() => onHover(aptId || null)}
+        onMouseLeave={() => onHover(null)}
         />
       )}
 
@@ -210,11 +225,13 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
         <div
           className="transition-colors duration-300 absolute"
           style={{
-            width: `${size}px`,
+            width: `100%`,
             height: `${floorHeight}px`,
-            transform: `translateZ(${floorHeight/2}px) translateY(${size}px) rotateX(-90deg)`,
-            transformOrigin: "top center",
-            opacity: 1,
+            transform: "rotateX(-90deg)",
+            bottom: 0,
+            left: 0,
+            transformOrigin: "bottom center",
+            opacity: 0,
             backfaceVisibility: "hidden",
             borderTop: getBorder(neighborState.bottom),
             borderBottom: getBorder(neighborState.bottom),
@@ -227,6 +244,8 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
               neighborState.right
             ),
           }}
+        onMouseEnter={() => onHover(aptId || null)}
+        onMouseLeave={() => onHover(null)}
         />
       )}
 
@@ -236,10 +255,12 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
           className="transition-colors duration-300 absolute"
           style={{
             width: `${floorHeight}px`,
-            height: `${size}px`,
-            transform: `translateZ(-${floorHeight/2}px) rotateY(-90deg)`,
+            height: `100%`,
+            bottom: 0,
+            left: 0,
+            transform: `rotateY(-90deg)`,
             transformOrigin: "center left",
-            opacity: 1,
+            opacity: 0,
             backfaceVisibility: "hidden",
             borderLeft: getBorder(neighborState.left),
             borderRight: getBorder(neighborState.left),
@@ -252,6 +273,8 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
               neighborState.top
             ),
           }}
+        onMouseEnter={() => onHover(aptId || null)}
+        onMouseLeave={() => onHover(null)}
         />
       )}
 
@@ -261,10 +284,12 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
           className="transition-colors duration-300 absolute"
           style={{
             width: `${floorHeight}px`,
-            height: `${size}px`,
-            transform: `translateZ(${floorHeight/2}px) translateX(${size}px) rotateY(90deg)`,
-            transformOrigin: "center left",
-            opacity: 1,
+            height: `100%`,
+            bottom: 0,
+            right: 0,
+            transform: `rotateY(90deg)`,
+            transformOrigin: "center right",
+            opacity: 0,
             backfaceVisibility: "hidden",
             borderLeft: getBorder(neighborState.right),
             borderRight: getBorder(neighborState.right),
@@ -277,8 +302,10 @@ export const QuadrantWalls: React.FC<QuadrantFacesProps> = ({
               neighborState.top
             ),
           }}
+        onMouseEnter={() => onHover(aptId || null)}
+        onMouseLeave={() => onHover(null)}
         />
       )}
-    </>
+    </div>
   );
 };

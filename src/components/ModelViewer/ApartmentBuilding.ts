@@ -2,9 +2,9 @@ import Building from "../../entities/Building";
 import Floor from "../../entities/Floor";
 
 
-const height = 30;
-const xGridAxisSize = 13;
-const yGridAxisSize = 23;
+const height = 1;
+const xGridAxisSize = 10;
+const yGridAxisSize = 16;
 
 const floor1: Floor = {
   id: "Floor1",
@@ -195,7 +195,7 @@ console.log(floor1, floor2, floor3, floor4, floor5);
 const apartmentBuilding: Building = {
   id: "ApartmentBuilding",
   name: "Apartment Building",
-  floors: [floor1, floor2, floor3, floor4, floor5],
+  floors: [floor2],
 };
 
 export default apartmentBuilding;
