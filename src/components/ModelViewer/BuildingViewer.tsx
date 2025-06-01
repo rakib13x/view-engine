@@ -1,8 +1,7 @@
 import { useCallback, useState, useRef, useEffect } from "react";
 import Building from "../../entities/Building";
-import { QuadrantFaces, QuadrantWalls } from "./FloorGrid";
 import Floor from "../../entities/Floor";
-import { Overlay3D } from "./Overlay";
+import { Overlay3D, QuadrantFaces } from "./Overlay";
 
 type BuildingViewerProps = {
   building: Building;
@@ -62,7 +61,7 @@ const BuildingViewer = ({
 
   return (
     <div
-      className="flex justify-center items-center h-screen w-full bg-blue"
+      className="relative flex justify-center items-center h-full w-full rounded-2xl overflow-hidden"
       onMouseDown={handleDragStart}
       onMouseMove={handleDragMove}
       onMouseUp={handleDragEnd}
@@ -74,12 +73,14 @@ const BuildingViewer = ({
       </div> */}
 
       {/* Background image */}
-      {/* <img
-        src={getFrameUrl(frameIndex)}
-        alt={`Frame ${frameIndex}`}
-        className="absolute inset-0 w-full h-full object-cover"
-        draggable={false}
-      /> */}
+      <div className="absolute w-full h-full overflow-hidden flex items-center justify-center">
+        <img
+          src={getFrameUrl(frameIndex)}
+          alt={`Frame ${frameIndex}`}
+          className="absolute w-full mx-auto h-full min-w-[620px] object-contain transform scale-[2] brightness-150"
+          draggable={false}
+        />
+      </div>
 
       {/* Navigation buttons */}
       {/* <button
@@ -104,7 +105,7 @@ const BuildingViewer = ({
       </button> */}
 
       {/* 3D grid overlay with simple opacity transition */}
-      <Overlay3D floorList={building.floors} />
+      <Overlay3D floorList={building.floors} rotateZ={rotationY} />
       {/* {!isRotating && (
         <div
           className="w-full h-full relative"
@@ -242,7 +243,9 @@ const FloorGrid = ({
   const cellMap = new Map<number, string>();
 
   apartments.forEach((apartment) => {
-    const sortedAptCellAscending = [...apartment.quadrants].sort((a, b) => a - b);
+    const sortedAptCellAscending = [...apartment.quadrants].sort(
+      (a, b) => a - b
+    );
     sortedAptCellAscending.forEach((cell) => cellMap.set(cell, apartment.id));
   });
   const getCellNeightborStates = (cell: number): NeighborStateList => {
@@ -315,7 +318,6 @@ const FloorGrid = ({
                 floorHeight={floor.height}
                 aptId={apartmentId!}
                 isHovered={apartmentId === hoveredApartment}
-                hoverBgClass="bg-cyan-700"
                 onHover={setHoveredApartment}
                 neighborState={getCellNeightborStates(cell)}
               />

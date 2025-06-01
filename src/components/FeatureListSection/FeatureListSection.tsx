@@ -1,9 +1,9 @@
 import { SectionHeader } from "../Core/SectionHeader";
 import { FeatureCard, FeatureCardProps } from "./FeatureCard";
-import Feature1 from "../../assets/feature-1.png";
+import Feature1 from "../../assets/feature-1.jpg";
 import Feature2 from "../../assets/feature-2.png";
 import Feature3 from "../../assets/feature-3.png";
-import Feature4 from "../../assets/feature-4.png";
+import Feature4 from "../../assets/feature-4.jpg";
 
 const featureCards: FeatureCardProps[] = [
   {
@@ -44,7 +44,7 @@ const featureCards: FeatureCardProps[] = [
 
 export function FeatureListSection(): JSX.Element {
   return (
-    <section className="py-20 bg-surface text-white px-8 lg:px-32">
+    <section className="py-20 bg-gray-50 text-black px-8 lg:px-32">
       <SectionHeader
         eyebrow="For online sales and office use"
         title="Showcase the full potential of your project"

@@ -18,13 +18,13 @@ export const statCardData: StatCardProps[] = [
 
 export function StatListSection(): JSX.Element {
   return (
-    <section className="section-padding bg-surface text-white py-16 flex flex-row h-[600px]">
+    <section className="section-padding bg-gray-50 text-black py-16 flex flex-row h-[600px]">
         <div className="relative flex flex-col items-start justify-center h-full w-2/5">
-          <h1 className="text-4xl lg:text-5xl font-light text-white pr-6">
+          <h1 className="text-4xl lg:text-5xl font-light text-black pr-6">
             Grow your business with our support
           </h1>
           <div className="my-8"></div>
-          <button className="flex flex-row items-center justify-center gap-2 px-6 py-3 bg-white text-black rounded-full hover:bg-gray-200 transition">
+          <button className="flex flex-row items-center justify-center gap-2 px-6 py-3 bg-cyan-500 text-white rounded-full hover:bg-cyan-400 transition">
             <p className="-mt-0.5">Contact us</p>
             <ArrowRightIcon size={18} strokeWidth={2}/>
           </button>

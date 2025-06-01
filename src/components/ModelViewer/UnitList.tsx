@@ -59,14 +59,14 @@ export function UnitList(): JSX.Element {
   ];
 
   return (
-    <div className="bg-surface text-white w-full">
+    <div className="bg-white text-black w-full rounded-xl">
       <table className="min-w-full text-left text-sm border-separate border-spacing-y-2">
         <thead>
           <tr>
             {headers.map((h) => (
               <th
                 key={h.key}
-                className="cursor-pointer text-gray-300 hover:text-white"
+                className="cursor-pointer text-gray-400 hover:text-white pl-2"
                 onClick={() => handleSort(h.key)}
               >
                 <div className="flex items-center gap-1">
@@ -86,7 +86,7 @@ export function UnitList(): JSX.Element {
         </thead>
         <tbody>
           {units.map((u) => (
-            <tr key={u.id} className="bg-[#1c1c1c] hover:bg-[#2a2a2a] rounded-xl">
+            <tr key={u.id} className="bg-gray-50 hover:bg-gray-200 rounded-xl">
               <td className="px-3 py-2 rounded-l-xl flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
                 {u.id}

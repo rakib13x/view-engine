@@ -1,3 +1,5 @@
+import { scale } from "framer-motion";
+
 export interface FeatureCardProps {
   title: string;
   description: string;
@@ -20,24 +22,29 @@ export function FeatureCard({
   // Horizontal gradient: from dark → transparent, coming in from left or right
   const gradientXClasses: Record<"none" | "left" | "right", string> = {
     none: "",
-    left: "bg-gradient-to-r from-[#121212] via-transparent to-transparent",
-    right: "bg-gradient-to-l from-[#121212] via-transparent to-transparent",
+    left: "bg-gradient-to-r from-gray-100 via-transparent to-transparent",
+    right: "bg-gradient-to-l from-gray-100 via-transparent to-transparent",
   };
 
   // Vertical gradient: from dark → transparent, coming in from top or bottom
   const gradientYClasses: Record<"none" | "top" | "bottom", string> = {
     none: "",
-    top: "bg-gradient-to-b from-[#121212] via-transparent to-transparent",
-    bottom: "bg-gradient-to-t from-[#121212] via-transparent to-transparent",
+    top: "bg-gradient-to-b from-gray-100 via-transparent to-transparent",
+    bottom: "bg-gradient-to-t from-gray-100 via-transparent to-transparent",
   };
 
   return (
-    <div className="bg-surface-variant rounded-3xl overflow-hidden tracking-wide">
-      <div className="p-12">
+    <div className="bg-gray-100 rounded-3xl overflow-hidden tracking-wide border-[10px] border-gray-200">
+      <div className="p-8">
         <h4 className="text-3xl mb-4">{title}</h4>
         <p className="text-sm">{description}</p>
       </div>
-      <div className={`relative ${imageContainerClass}`}>
+      <div
+        className={`relative ${imageContainerClass}`}
+        style={{
+          transform: "scale(1.005)",
+        }}
+      >
         <img
           src={imageUrl}
           alt={title}
@@ -45,18 +52,18 @@ export function FeatureCard({
         />
 
         {/* horizontal gradient */}
-        {gradientXPosition !== "none" && (
+        {/* {gradientXPosition !== "none" && (
           <div
             className={`absolute inset-0 pointer-events-none ${gradientXClasses[gradientXPosition]}`}
           />
-        )}
+        )} */}
 
         {/* vertical gradient */}
-        {gradientYPosition !== "none" && (
+        {/* {gradientYPosition !== "none" && (
           <div
             className={`absolute inset-0 pointer-events-none ${gradientYClasses[gradientYPosition]}`}
           />
-        )}
+        )} */}
       </div>
     </div>
   );
