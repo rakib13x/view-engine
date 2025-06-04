@@ -1,13 +1,14 @@
-import { useCallback, useState, useRef, useEffect } from "react";
-import Building from "../../entities/Building";
-import Floor from "../../entities/Floor";
-import { Overlay3D} from "./Overlay";
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import Building from '../../entities/Building';
+import Floor from '../../entities/Floor';
+import { Overlay3D } from './Overlay';
 
 export enum NeighborState {
-  linked = "linked",
-  edge = "edge",
-  foreign = "foreign",
+  linked = 'linked',
+  edge = 'edge',
+  foreign = 'foreign',
 }
+
 type BuildingViewerProps = {
   building: Building;
   frameCount?: number;
@@ -35,18 +36,15 @@ const BuildingViewer = ({
   } = useCubeRotation(frameCount);
 
   const intervalRef = useRef<number | null>(null);
-
-  // Mouse hold handlers
   const handleMouseDownButton = useCallback(
-    (action: "next" | "prev") => {
-      action === "next" ? nextFrame() : prevFrame();
+    (action: 'next' | 'prev') => {
+      action === 'next' ? nextFrame() : prevFrame();
       intervalRef.current = window.setInterval(() => {
-        action === "next" ? nextFrame() : prevFrame();
+        action === 'next' ? nextFrame() : prevFrame();
       }, 500);
     },
     [nextFrame, prevFrame]
   );
-
   const handleMouseUpButton = useCallback(() => {
     if (intervalRef.current !== null) {
       clearInterval(intervalRef.current);
@@ -54,15 +52,54 @@ const BuildingViewer = ({
     }
   }, []);
 
-  // Keyboard handlers
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") nextFrame();
-      if (e.key === "ArrowLeft") prevFrame();
+      if (e.key === 'ArrowRight') nextFrame();
+      if (e.key === 'ArrowLeft') prevFrame();
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [nextFrame, prevFrame]);
+
+  // ─────────────────────────────────────────────────────────────────────
+  // NEW: track hover + selection state
+  const [hovered, setHovered] = useState<{
+    aptId: string;
+    floorIndex: number;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const [selected, setSelected] = useState<{
+    aptId: string;
+    floorIndex: number;
+  } | null>(null);
+
+  // Called by Overlay3D whenever mouse is over an apt (or `null` when off)
+  const handleApartmentHover = useCallback(
+    (info: { aptId: string; floorIndex: number; clientX: number; clientY: number } | null) => {
+      if (info) {
+        setHovered({
+          aptId: info.aptId,
+          floorIndex: info.floorIndex,
+          x: info.clientX,
+          y: info.clientY,
+        });
+      } else {
+        setHovered(null);
+      }
+    },
+    []
+  );
+
+  // Called by Overlay3D whenever an apartment is clicked
+  const handleApartmentClick = useCallback(
+    (info: { aptId: string; floorIndex: number }) => {
+      setSelected({ aptId: info.aptId, floorIndex: info.floorIndex });
+    },
+    []
+  );
+  // ─────────────────────────────────────────────────────────────────────
 
   return (
     <div
@@ -72,6 +109,7 @@ const BuildingViewer = ({
       onMouseUp={handleDragEnd}
       onMouseLeave={handleDragEnd}
     >
+      {/* ─── Your 360° frame-based background ─── */}
       <div className="absolute w-full h-full overflow-hidden flex items-center justify-center">
         <img
           src={getFrameUrl(frameIndex)}
@@ -80,10 +118,70 @@ const BuildingViewer = ({
           draggable={false}
         />
       </div>
-      <Overlay3D floorsData={building.floors} rotationDeg={rotationY + 41}/>
+
+      {/* ─── The 3D Overlay ─── */}
+      <Overlay3D
+        floorsData={building.floors}
+        rotationDeg={rotationY + 41}
+        onApartmentHover={handleApartmentHover}   // ← NEW
+        onApartmentClick={handleApartmentClick}   // ← NEW
+      />
+
+      {/* ─── Tooltip: absolutely positioned when hovered !== null ─── */}
+      {hovered && (
+        <div
+          style={{
+            position: 'fixed', // “fixed” so it doesn’t scroll with parent
+            top: hovered.y + 8, // 8px below mouse
+            left: hovered.x + 8, // 8px to the right of mouse
+            background: 'rgba(0, 0, 0, 0.75)',
+            color: 'white',
+            padding: '6px 10px',
+            borderRadius: '4px',
+            fontSize: '12px',
+            pointerEvents: 'none',
+            zIndex: 9999,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {/* Customize this info however you like! */}
+          <div>
+            <strong>Apartment:</strong> {hovered.aptId}
+          </div>
+          <div>
+            <strong>Floor:</strong> {hovered.floorIndex}
+          </div>
+        </div>
+      )}
+
+      {/* ─── (You can also render “selected” details somewhere else) ─── */}
+      {selected && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '16px',
+            left: '16px',
+            background: 'rgba(255, 255, 255, 0.9)',
+            color: '#333',
+            padding: '10px',
+            borderRadius: '6px',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+            fontSize: '14px',
+          }}
+        >
+          <div>
+            <strong>Selected Apt:</strong> {selected.aptId}
+          </div>
+          <div>
+            <strong>Floor:</strong> {selected.floorIndex}
+          </div>
+          {/* If you have more “basic info” (size, price, bedrooms…), you can show it here */}
+        </div>
+      )}
     </div>
   );
 };
+
 
 function useCubeRotation(frameCount: number, dragSpeed: number = 0.5) {
   const [rotationY, setRotationY] = useState(0);
@@ -159,169 +257,5 @@ function useCubeRotation(frameCount: number, dragSpeed: number = 0.5) {
     handleDragEnd,
   };
 }
-
-// interface FloorGridProps {
-//   floor: Floor;
-//   quadrantSize: number;
-//   gradient?: boolean;
-// }
-
-// export enum NeighborState {
-//   linked = "linked",
-//   edge = "edge",
-//   foreign = "foreign",
-// }
-
-// interface NeighborStateList {
-//   left: NeighborState;
-//   top: NeighborState;
-//   right: NeighborState;
-//   bottom: NeighborState;
-// }
-// const widthOfOverlay = 20;
-// const FloorGrid = ({
-//   floor,
-//   quadrantSize,
-//   gradient = false,
-// }: FloorGridProps) => {
-//   const { xGridAxisSize, yGridAxisSize, apartments } = floor;
-//   const [hoveredApartment, setHoveredApartment] = useState<string | null>(null);
-
-//   const totalCells = xGridAxisSize * yGridAxisSize;
-//   const cellMap = new Map<number, string>();
-
-//   apartments.forEach((apartment) => {
-//     const sortedAptCellAscending = [...apartment.quadrants].sort(
-//       (a, b) => a - b
-//     );
-//     sortedAptCellAscending.forEach((cell) => cellMap.set(cell, apartment.id));
-//   });
-//   const getCellNeightborStates = (cell: number): NeighborStateList => {
-//     return {
-//       top: getNeighborState(cell, 0, -1),
-//       right: getNeighborState(cell, 1, 0),
-//       bottom: getNeighborState(cell, 0, 1),
-//       left: getNeighborState(cell, -1, 0),
-//     };
-//   };
-//   const getNeighborState = (
-//     cell: number,
-//     dx: number,
-//     dy: number
-//   ): NeighborState => {
-//     const row = Math.floor((cell - 1) / xGridAxisSize);
-//     const col = (cell - 1) % xGridAxisSize;
-//     const newRow = row + dy;
-//     const newCol = col + dx;
-//     if (
-//       newRow < 0 ||
-//       newRow >= yGridAxisSize ||
-//       newCol < 0 ||
-//       newCol >= xGridAxisSize
-//     )
-//       return NeighborState.edge;
-//     const neighborQ = newRow * xGridAxisSize + newCol + 1;
-//     return cellMap.get(neighborQ) !== cellMap.get(cell)
-//       ? NeighborState.foreign
-//       : NeighborState.linked;
-//   };
-
-//   const gridStyle = {
-//     gridTemplateColumns: `repeat(${xGridAxisSize}, 1fr)`,
-//     gridTemplateRows: `repeat(${yGridAxisSize}, 1fr)`,
-//   };
-//   return (
-//     <div
-//       className="absolute"
-//       style={{
-//         width: `${widthOfOverlay}%`,
-//         // transform: `translateX(-50%) translateY(-50%) translateZ(${
-//         //   floor.floorIndex * floor.height
-//         // }px)`,
-//         // transformOrigin: "center center",
-//         // transformStyle: "preserve-3d",
-//       }}
-//     >
-//       {/* Faces layer with optional full-floor gradient */}
-//       <div
-//         className="grid w-full h-full"
-//         style={{
-//           ...gridStyle,
-//           // transformStyle: "preserve-3d",
-//         }}
-//       >
-//         {Array.from({ length: totalCells }, (_, i) => {
-//           const cell = i + 1;
-//           const apartmentId = cellMap.get(cell) || undefined;
-
-//           return (
-//             <div
-//               key={`face-wrap-${cell}`}
-//               className="relative aspect-square w-full"
-//               style={{ transformStyle: "preserve-3d" }}
-//               onMouseEnter={() => setHoveredApartment(apartmentId || null)}
-//               onMouseLeave={() => setHoveredApartment(null)}
-//             >
-//               <QuadrantFaces
-//                 floorHeight={floor.height}
-//                 aptId={apartmentId!}
-//                 isHovered={apartmentId === hoveredApartment}
-//                 onHover={setHoveredApartment}
-//                 neighborState={getCellNeightborStates(cell)}
-//               />
-//             </div>
-//           );
-//         })}
-//       </div>
-
-//       {/* Walls layer */}
-//       {/* <div
-//         className="grid"
-//         style={{
-//           ...gridStyle,
-//           position: "absolute",
-//           top: 0,
-//           left: 0,
-//           pointerEvents: "auto",
-//           transformStyle: "preserve-3d",
-//         }}
-//       >
-//         {Array.from({ length: totalCells }, (_, i) => {
-//           const q = i + 1;
-//           const aptId = quadrantMap.get(q) || undefined;
-//           const isFirst = aptId ? firstQuadrantMap.get(aptId) === q : false;
-
-//           const neighborStates = {
-//             top: getNeighborState(q, 0, -1),
-//             right: getNeighborState(q, 1, 0),
-//             bottom: getNeighborState(q, 0, 1),
-//             left: getNeighborState(q, -1, 0),
-//           };
-
-//           return (
-//             <div
-//               key={`wall-wrap-${q}`}
-//               className="relative"
-//               style={{ transformStyle: "preserve-3d" }}
-//               onMouseEnter={() => setHoveredApartment(aptId || null)}
-//               onMouseLeave={() => setHoveredApartment(null)}
-//             >
-//               <QuadrantWalls
-//                 isFirst={isFirst}
-//                 size={quadrantSize}
-//                 floorHeight={floor.height}
-//                 aptId={aptId}
-//                 isHovered={aptId === hoveredApartment}
-//                 hoverBgClass="bg-cyan-700"
-//                 onHover={setHoveredApartment}
-//                 neighborState={neighborStates}
-//               />
-//             </div>
-//           );
-//         })}
-//       </div> */}
-//     </div>
-//   );
-// };
 
 export default BuildingViewer;
