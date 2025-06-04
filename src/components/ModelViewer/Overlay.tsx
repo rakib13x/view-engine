@@ -64,7 +64,7 @@ interface Overlay3DProps {
 export const Overlay3D: React.FC<Overlay3DProps> = ({
   floorsData,
   rotationDeg,
-  opacity = 0.3,
+  opacity = 0.8,
   cellSize = 0.65,
   tiltDeg = 12,
   fovDeg = 8,
