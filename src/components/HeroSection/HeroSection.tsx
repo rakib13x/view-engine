@@ -4,7 +4,7 @@ import heroImg from "../../assets/viewengine_hero.jpg";
 export function HeroSection(): JSX.Element {
   return (
     <section
-      className="relative h-[800px] bg-cover bg-left-top section-padding bg-surface text-white py-16"
+      className="relative h-[800px] bg-cover bg-center section-padding bg-surface text-white py-16"
       style={{ backgroundImage: `url(${heroImg})` }}
     >
       {/* <div className="absolute bottom-0 left-0 w-full h-full bg-gradient-to-b from-transparent to-[#d3d7e3] pointer-events-none" /> */}

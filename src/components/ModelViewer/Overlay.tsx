@@ -1,596 +1,419 @@
-import { useState, useMemo, useRef, useLayoutEffect, CSSProperties } from "react";
-import Floor from "../../entities/Floor";
-import { NeighborState } from "./BuildingViewer";
+import React, { useRef, useEffect, useCallback } from 'react';
+import * as THREE from 'three';
+import { Path, Shape, ExtrudeGeometry, EdgesGeometry, LineSegments, LineBasicMaterial, MeshLambertMaterial } from 'three';
 
-interface OverlayProps {
-  floorList: Floor[];
-  rotateZ: number;
+//
+// ————— DATA TYPES —————
+//
+
+/** A 2D point in building coordinates (e.g. meters or grid units). */
+interface Vec2 {
+  x: number;
+  y: number;
 }
 
-const OVERLAY_WIDTH_PERCENT = 57;
-const OVERLAY_MIN_WIDTH_PIXEL = 207;
+/** One apartment's footprint: an outer polygon + optional holes. */
+interface ApartmentFootprint {
+  id: string;
 
+  /** Outer boundary, in clockwise or CCW order. */
+  outline: Vec2[];
 
-interface OverlayProps {
-  floorList: Floor[];
-  rotateZ: number;
+  /** Optional array of "inner holes" if the apartment has a courtyard/indent. */
+  holes?: Vec2[][];
 }
 
-export const Overlay3D: React.FC<OverlayProps> = ({ floorList, rotateZ }) => {
-  // 1) Precompute an array of cumulative floor-unit “bottom heights.”
-  //    floorUnitOffsets[i] = sum of floor[j].height for all j < i,
-  //    and floorUnitOffsets[0] = 0
-  const floorUnitOffsets = useMemo<number[]>(() => {
-    const offsets: number[] = [];
-    let running = 0;
-    for (const floor of floorList) {
-      offsets.push(running);
-      running += floor.height;
-    }
-    return offsets;
-  }, [floorList]);
-
-  return (
-    <div
-      className="absolute w-full h-full overflow-hidden"
-      style={{
-        opacity: 0.2,
-        perspective: "4000px",
-        perspectiveOrigin: "50% 50%",
-      }}
-    >
-      <div
-        className="relative w-full h-full flex justify-center items-center"
-        style={{
-          transform: `rotateX(90deg) rotateX(-14deg) rotateZ(-${rotateZ + 41}deg) translateZ(-115px) translateX(-6px) translateY(17px) `,
-          transformStyle: "preserve-3d",
-        }}
-      >
-        {floorList.map((floor, index) => {
-          // Look up the cumulative “unit offset” for this floor
-          const unitOffset = floorUnitOffsets[index];
-
-          return (
-            <div
-              key={floor.id}
-              /* We no longer translateZ here. Instead, FloorGrid will handle
-                 the pixel‐based translateZ using its own cellWidth × unitOffset. */
-              className="absolute w-full h-full flex items-center justify-center"
-              style={{ transformStyle: "preserve-3d" }}
-            >
-              <FloorGrid floor={floor} unitOffset={unitOffset} />
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-
-
-interface FloorGridProps {
-  floor: Floor;
-  unitOffset: number;
+/** One floor's worth of data: height + arbitrary footprints. */
+export interface FloorData {
+  id: string;
+  height: number;                 // vertical height of this floor
+  apartments: ApartmentFootprint[];  // list of apartments on this floor
 }
 
+/** Props for the Overlay3D component. */
+interface Overlay3DProps {
+  floorsData: FloorData[];
+  rotationDeg: number;
+  opacity?: number;
+  cellSize?: number;    // scale factor: how many world-units per "coordinate unit" in Vec2
+  tiltDeg?: number;
+  fovDeg?: number;
+  xOffset?: number;
+  yOffset?: number;
+  zOffset?: number;
+  gridWidth?: number;   // width of your coordinate grid (e.g., 8)
+  gridHeight?: number;  // height of your coordinate grid (e.g., 10)
+  minWidth?: number;    // minimum width in pixels (default: 300)
+  minHeight?: number;   // minimum height in pixels (default: 200)
+}
 
-export const FloorGrid: React.FC<FloorGridProps> = ({ floor, unitOffset }) => {
-  const [hoveredAptId, setHoveredAptId] = useState<string | null>(null);
-  const { xGridAxisSize, yGridAxisSize, apartments } = floor;
-  const totalCells = xGridAxisSize * yGridAxisSize;
+export const Overlay3D: React.FC<Overlay3DProps> = ({
+  floorsData,
+  rotationDeg,
+  opacity = 0.3,
+  cellSize = 0.65,    // interpret each Vec2 "1 unit" as 1 world-unit by default
+  tiltDeg = 12,
+  fovDeg = 8,
+  xOffset = -0.2,
+  yOffset = -0.15,
+  zOffset = -1.4,
+  gridWidth = 8,    // default grid dimensions
+  gridHeight = 10,
+  minWidth = 300,   // minimum width in pixels
+  minHeight = 200,  // minimum height in pixels
+}) => {
+  const mountRef = useRef<HTMLDivElement | null>(null);
 
-  // We need to measure one cell’s rendered width to convert “floor‐units” → pixels
-  const firstCellRef = useRef<HTMLDivElement>(null);
-  const [cellWidth, setCellWidth] = useState<number>(0);
+  // Scene / camera / renderer refs
+  const sceneRef = useRef<THREE.Scene>();
+  const cameraRef = useRef<THREE.PerspectiveCamera>();
+  const rendererRef = useRef<THREE.WebGLRenderer>();
+  const buildingGroupRef = useRef<THREE.Group>();
 
-  useLayoutEffect(() => {
-    function updateCellWidth() {
-      if (firstCellRef.current) {
-        const rect = firstCellRef.current.getBoundingClientRect();
-        setCellWidth(rect.width);
-      }
-    }
+  // We'll keep a map from "floorIndex_apartmentId" → Mesh, so we can change colors
+  const apartmentMeshesRef = useRef<Map<string, THREE.Mesh>>(new Map());
+  
+  // Track hover/selection
+  const hoveredApartmentRef = useRef<string | null>(null);
+  const selectedAptRef = useRef<string | null>(null);
+  const raycasterRef = useRef<THREE.Raycaster>(new THREE.Raycaster());
+  const mouseRef = useRef<THREE.Vector2>(new THREE.Vector2());
+  const rotationRef = useRef<number>(rotationDeg);
 
-    updateCellWidth();
-    window.addEventListener("resize", updateCellWidth);
-    return () => window.removeEventListener("resize", updateCellWidth);
-  }, []);
+  // ResizeObserver ref for responsive behavior
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
-  // Build a map cellIndex → apartmentId
-  const cellOwnerMap = useMemo<Map<number, string>>(() => {
-    const map = new Map<number, string>();
-    apartments.forEach(({ id, quadrants }) => {
-      quadrants.forEach((cellIdx) => {
-        map.set(cellIdx, id);
+  // Calculate center offsets for coordinate system centering
+  const centerOffsetX = gridWidth / 2;
+  const centerOffsetY = gridHeight / 2;
+
+  // Colors
+  const BASE_COLOR = 0x303030;
+  const HOVER_COLOR = 0x00ffff;
+  const SELECT_COLOR = 0xffcc00;
+
+  // Keep rotationRef in sync with props.rotationDeg
+  useEffect(() => {
+    rotationRef.current = rotationDeg;
+  }, [rotationDeg]);
+
+  // Responsive resize handler
+  const handleResize = useCallback(() => {
+    if (!mountRef.current || !cameraRef.current || !rendererRef.current) return;
+    
+    const containerWidth = mountRef.current.clientWidth;
+    const containerHeight = mountRef.current.clientHeight;
+    
+    // Apply minimum width and height constraints
+    const width = Math.max(containerWidth, minWidth);
+    const height = Math.max(containerHeight, minHeight);
+    
+    // Update renderer size
+    rendererRef.current.setSize(width, height);
+    
+    // Update camera aspect ratio
+    cameraRef.current.aspect = width / height;
+    cameraRef.current.updateProjectionMatrix();
+  }, [minWidth, minHeight]);
+
+  // If xOffset / yOffset / zOffset change, reposition the group
+  useEffect(() => {
+    if (!buildingGroupRef.current) return;
+    const rotRad = THREE.MathUtils.degToRad(rotationDeg);
+    const dx = Math.cos(rotRad) * xOffset - Math.sin(rotRad) * yOffset;
+    const dy = Math.sin(rotRad) * xOffset + Math.cos(rotRad) * yOffset;
+    buildingGroupRef.current.position.set(dx, dy, zOffset);
+  }, [xOffset, yOffset, zOffset, rotationDeg]);
+
+  useEffect(() => {
+    if (!mountRef.current) return;
+
+    //
+    // ————— SCENE / CAMERA / RENDERER SETUP —————
+    //
+    const scene = new THREE.Scene();
+    sceneRef.current = scene;
+
+    const mountDiv = mountRef.current;
+    const containerWidth = mountDiv.clientWidth;
+    const containerHeight = mountDiv.clientHeight;
+    
+    // Apply minimum width and height constraints
+    const width = Math.max(containerWidth, minWidth);
+    const height = Math.max(containerHeight, minHeight);
+
+    const camera = new THREE.PerspectiveCamera(fovDeg, width / height, 0.1, 1000);
+    const tiltRad = THREE.MathUtils.degToRad(tiltDeg);
+    const distance = 50;
+    camera.position.set(
+      0,
+      -Math.cos(tiltRad) * distance,
+      Math.sin(tiltRad) * distance
+    );
+    camera.lookAt(0, 0, 0);
+    camera.up.set(0, 0, 1);
+    cameraRef.current = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setClearColor(0x000000, 0); // transparent background
+    renderer.domElement.style.background = 'transparent';
+    rendererRef.current = renderer;
+    mountDiv.appendChild(renderer.domElement);
+
+    // Set up ResizeObserver for responsive behavior
+    if (window.ResizeObserver) {
+      resizeObserverRef.current = new ResizeObserver((entries) => {
+        // Use requestAnimationFrame to avoid potential infinite loops
+        requestAnimationFrame(() => {
+          handleResize();
+        });
       });
+      resizeObserverRef.current.observe(mountDiv);
+    }
+
+    // Fallback to window resize for older browsers
+    window.addEventListener('resize', handleResize);
+
+    // Simple lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    dirLight.position.set(50, 50, 100);
+    scene.add(dirLight);
+
+    // The group that will hold all floors/apartments
+    const buildingGroup = new THREE.Group();
+    // Apply initial offset & rotation
+    {
+      const initialRotRad = THREE.MathUtils.degToRad(rotationDeg);
+      const initDx = Math.cos(initialRotRad) * xOffset - Math.sin(initialRotRad) * yOffset;
+      const initDy = Math.sin(initialRotRad) * xOffset + Math.cos(initialRotRad) * yOffset;
+      buildingGroup.position.set(initDx, initDy, zOffset);
+    }
+    buildingGroupRef.current = buildingGroup;
+    scene.add(buildingGroup);
+
+    // Shared material for outlines (borders)
+    const borderMaterial = new LineBasicMaterial({ color: 0xFFFFFF, linewidth: 2 });
+
+    //
+    // ————— BUILD FLOORS & APARTMENTS —————
+    //
+    // We will stack each floor vertically. cumulativeHeight tracks the z-offset of each floor.
+    let cumulativeHeight = 0;
+
+    floorsData.forEach((floor, fIndex) => {
+      // For each apartment, we collect its 2D shape and extrude it.
+      floor.apartments.forEach((apt) => {
+        // 1) Build a THREE.Shape from apt.outline with centered coordinates
+        const shape = new Shape();
+        const pts = apt.outline.map((p) => ({ 
+          x: (p.x - centerOffsetX) * cellSize, 
+          y: (p.y - centerOffsetY) * cellSize 
+        }));
+        // Move to first point
+        shape.moveTo(pts[0].x, pts[0].y);
+        // Draw edges
+        for (let i = 1; i < pts.length; i++) {
+          shape.lineTo(pts[i].x, pts[i].y);
+        }
+        // Close the loop explicitly
+        shape.lineTo(pts[0].x, pts[0].y);
+
+        // 2) If there are holes, add them as Paths with centered coordinates
+        if (apt.holes) {
+          apt.holes.forEach((holePts) => {
+            const holePath = new Path();
+            const hpts = holePts.map((p) => ({ 
+              x: (p.x - centerOffsetX) * cellSize, 
+              y: (p.y - centerOffsetY) * cellSize 
+            }));
+            holePath.moveTo(hpts[0].x, hpts[0].y);
+            for (let j = 1; j < hpts.length; j++) {
+              holePath.lineTo(hpts[j].x, hpts[j].y);
+            }
+            holePath.lineTo(hpts[0].x, hpts[0].y);
+            shape.holes.push(holePath);
+          });
+        }
+
+        // 3) Extrude the shape up by floor.height
+        const extrudeSettings: THREE.ExtrudeGeometryOptions = {
+          depth: floor.height, // this floor's height in world units
+          bevelEnabled: false,
+        };
+        const geom3d = new ExtrudeGeometry(shape, extrudeSettings);
+
+        // Because by default ExtrudeGeometry sits "above" the XY plane starting at Z=0,
+        // we need to raise it so that it sits on top of the previous floors:
+        geom3d.translate(0, 0, cumulativeHeight);
+
+        // 4) Create the apartment mesh
+        const mat = new MeshLambertMaterial({ color: BASE_COLOR });
+        const aptMesh = new THREE.Mesh(geom3d, mat);
+        aptMesh.userData = { 
+          aptId: apt.id, 
+          floorIndex: fIndex, 
+          isApartment: true 
+        };
+        buildingGroup.add(aptMesh);
+        apartmentMeshesRef.current.set(`${fIndex}_${apt.id}`, aptMesh);
+
+        // 5) Draw the outline (only exterior edges remain)
+        const edgesGeo = new EdgesGeometry(geom3d);
+        const outline = new LineSegments(edgesGeo, borderMaterial);
+        buildingGroup.add(outline);
+      });
+
+      cumulativeHeight += floor.height; // stack next floor on top
     });
-    return map;
-  }, [apartments]);
 
-  // Helper to compute neighbor state
-  function computeNeighborState(
-    cellIndex: number,
-    dx: number,
-    dy: number
-  ): NeighborState {
-    const row = Math.floor((cellIndex - 1) / xGridAxisSize);
-    const col = (cellIndex - 1) % xGridAxisSize;
-    const neighborRow = row + dy;
-    const neighborCol = col + dx;
-
-    const isOutOfBounds =
-      neighborRow < 0 ||
-      neighborRow >= yGridAxisSize ||
-      neighborCol < 0 ||
-      neighborCol >= xGridAxisSize;
-    if (isOutOfBounds) return NeighborState.edge;
-
-    const neighborIndex = neighborRow * xGridAxisSize + neighborCol + 1;
-    const neighborOwner = cellOwnerMap.get(neighborIndex);
-    if (!neighborOwner) return NeighborState.edge;
-
-    const owner = cellOwnerMap.get(cellIndex);
-    return owner === neighborOwner
-      ? NeighborState.linked
-      : NeighborState.foreign;
-  }
-
-  function getNeighborStates(cellIndex: number): NeighborMap {
-    return {
-      top: computeNeighborState(cellIndex, 0, -1),
-      right: computeNeighborState(cellIndex, 1, 0),
-      bottom: computeNeighborState(cellIndex, 0, 1),
-      left: computeNeighborState(cellIndex, -1, 0),
+    //
+    // ————— INTERACTION HANDLERS (Hover & Click) —————
+    //
+    const updateApartmentColor = (aptId: string, fIndex: number, color: number) => {
+      const key = `${fIndex}_${aptId}`;
+      const mesh = apartmentMeshesRef.current.get(key);
+      if (mesh) {
+        (mesh.material as MeshLambertMaterial).color.set(color);
+      }
     };
-  }
 
-  // Now compute the pixel‐based Z offset for this entire FloorGrid:
-  //   pixelOffset = unitOffset * cellWidth
-  const zPxOffset = unitOffset * cellWidth;
+    const onMouseMove = (event: MouseEvent) => {
+      if (!cameraRef.current || !rendererRef.current || !buildingGroupRef.current) return;
+      const rect = rendererRef.current.domElement.getBoundingClientRect();
+      const mx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      const my = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      mouseRef.current.set(mx, my);
+      raycasterRef.current.setFromCamera(mouseRef.current, cameraRef.current);
 
-  const gridStyles: React.CSSProperties = {
-    display: "grid",
-    gridTemplateColumns: `repeat(${xGridAxisSize}, 1fr)`,
-    gridTemplateRows: `repeat(${yGridAxisSize}, 1fr)`,
-    width: "100%",
-    height: "100%",
-    transformStyle: "preserve-3d",
-  };
+      // Only intersect objects with userData.isApartment = true
+      const hits = raycasterRef.current
+        .intersectObjects(buildingGroupRef.current.children, true)
+        .filter((h) => h.object.userData.isApartment);
+
+      if (hits.length > 0) {
+        const mesh = hits[0].object as THREE.Mesh;
+        const { aptId, floorIndex } = mesh.userData;
+
+        // Reset previous hover if it wasn't selected
+        if (hoveredApartmentRef.current) {
+          const [prevF, prevA] = hoveredApartmentRef.current.split('_');
+          if (selectedAptRef.current !== prevA) {
+            updateApartmentColor(prevA, parseInt(prevF), BASE_COLOR);
+          }
+        }
+
+        // If this apt isn't already selected, color it HOVER_COLOR
+        if (selectedAptRef.current !== aptId) {
+          updateApartmentColor(aptId, floorIndex, HOVER_COLOR);
+        }
+        hoveredApartmentRef.current = `${floorIndex}_${aptId}`;
+        return;
+      }
+
+      // No hits → clear previous hover
+      if (hoveredApartmentRef.current) {
+        const [fI, aI] = hoveredApartmentRef.current.split('_');
+        if (selectedAptRef.current !== aI) {
+          updateApartmentColor(aI, parseInt(fI), BASE_COLOR);
+        }
+        hoveredApartmentRef.current = null;
+      }
+    };
+
+    const onClick = () => {
+      if (!hoveredApartmentRef.current) return;
+      const [fI, aI] = hoveredApartmentRef.current.split('_');
+
+      if (selectedAptRef.current === aI) {
+        // Deselect
+        updateApartmentColor(aI, parseInt(fI), BASE_COLOR);
+        selectedAptRef.current = null;
+      } else {
+        // Clear previous selection
+        if (selectedAptRef.current) {
+          apartmentMeshesRef.current.forEach((mesh) => {
+            if (mesh.userData.aptId === selectedAptRef.current) {
+              updateApartmentColor(selectedAptRef.current!, mesh.userData.floorIndex, BASE_COLOR);
+            }
+          });
+        }
+        // Select new apartment
+        selectedAptRef.current = aI;
+        apartmentMeshesRef.current.forEach((mesh) => {
+          if (mesh.userData.aptId === aI) {
+            updateApartmentColor(aI, mesh.userData.floorIndex, SELECT_COLOR);
+          }
+        });
+      }
+    };
+
+    // Add event listeners to the renderer's canvas instead of window for better scoping
+    const canvas = renderer.domElement;
+    canvas.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('click', onClick);
+
+    //
+    // ————— RENDER LOOP —————
+    //
+    const animate = () => {
+      requestAnimationFrame(animate);
+      if (buildingGroupRef.current) {
+        buildingGroupRef.current.rotation.z = THREE.MathUtils.degToRad(rotationRef.current);
+      }
+      if (rendererRef.current && sceneRef.current && cameraRef.current) {
+        rendererRef.current.render(sceneRef.current, cameraRef.current);
+      }
+    };
+    animate();
+
+    return () => {
+      // Clean up event listeners
+      canvas.removeEventListener('mousemove', onMouseMove);
+      canvas.removeEventListener('click', onClick);
+      window.removeEventListener('resize', handleResize);
+      
+      // Clean up ResizeObserver
+      if (resizeObserverRef.current) {
+        resizeObserverRef.current.disconnect();
+        resizeObserverRef.current = null;
+      }
+      
+      // Clean up Three.js resources
+      renderer.dispose();
+      if (mountDiv.contains(renderer.domElement)) {
+        mountDiv.removeChild(renderer.domElement);
+      }
+    };
+      }, [floorsData, rotationDeg, tiltDeg, fovDeg, xOffset, yOffset, zOffset, cellSize, gridWidth, gridHeight, handleResize, minWidth, minHeight]);
 
   return (
     <div
-      className="relative flex justify-center items-center"
       style={{
-        width: `${OVERLAY_WIDTH_PERCENT}%`,
-        minWidth: `${OVERLAY_MIN_WIDTH_PIXEL}px`,
-
-        /* Apply translateZ in pixels so floors stack correctly: */
-        transform: `translateZ(${zPxOffset}px)`,
-        transformStyle: "preserve-3d",
-      }}
-    >
-      <div className="w-full h-full" style={gridStyles}>
-        {Array.from({ length: totalCells }, (_, i) => {
-          const cellIndex = i + 1;
-          const apartmentId = cellOwnerMap.get(cellIndex) ?? null;
-          const isHovered =
-            apartmentId !== null && apartmentId === hoveredAptId;
-          const neighbors = getNeighborStates(cellIndex);
-
-          return (
-            <div
-              key={cellIndex}
-              className="relative aspect-square"
-              ref={cellIndex === 1 ? firstCellRef : undefined}
-              style={{ transformStyle: "preserve-3d" }}
-            >
-              {apartmentId && (
-                <>
-                  <QuadrantFaces
-                    floorHeight={cellWidth * floor.height}
-                    aptId={apartmentId}
-                    isHovered={isHovered}
-                    onHover={setHoveredAptId}
-                    neighborState={neighbors}
-                  />
-                  <QuadrantWalls
-                    floorHeight={cellWidth * floor.height}
-                    aptId={apartmentId}
-                    isHovered={isHovered}
-                    onHover={setHoveredAptId}
-                    neighborState={neighbors}
-                  />
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-
-/**
- * --------------------------------------------------------------------------
- * VISUALIZATION CONSTANTS: Colors, borders, and other shareable values
- * --------------------------------------------------------------------------
- */
-export const COLORS = {
-  // When there is no apartment ID (empty lot)
-  emptyFill: "#1a1a1a",
-
-  // Face backgrounds
-  faceEdgeHighlightDefault: "#000000FF", // blueish
-  faceEdgeHighlightHover: "#00FFFFFF", // bright green
-
-  // Wall base gradients and fills
-  wallBaseDefault: "#000000FF", // bright green
-  wallBaseHover: "#00FFFFFF", // darker green
-  wallInnerDefault: "#000000FF", // lighter green
-
-  // Mask gradient stops (always black → transparent)
-  maskGradientStart: "black",
-  maskGradientEnd: "transparent",
-};
-
-export const BORDERS = {
-  outer: "2px dashed #FFFFFFFF",
-};
-
-/**
- * --------------------------------------------------------------------------
- * SHARED TYPES: Used across both Transform and Visual logic utilities
- * --------------------------------------------------------------------------
- */
-export type WallSide = "top" | "right" | "bottom" | "left";
-export type NeighborMap = Record<WallSide, NeighborState>;
-
-/**
- * --------------------------------------------------------------------------
- * TRANSFORM LOGIC: Handles geometry-related transformations for faces and walls
- * --------------------------------------------------------------------------
- */
-
-/**
- * Check if any neighbor is on the building edge.
- */
-const hasNeighborOnEdge = (neighborState: NeighborMap): boolean =>
-  Object.values(neighborState).some((state) => state === NeighborState.edge);
-
-/**
- * Generate face transform properties: translateZ for top face, rotation for walls.
- */
-const TransformUtils = {
-  getFaceTransform: (floorHeight: number): string =>
-    `translateZ(${floorHeight}px)`,
-
-  getWallTransform: {
-    top: () => "rotateX(90deg)",
-    bottom: () => "rotateX(-90deg)",
-    left: () => "rotateY(-90deg)",
-    right: () => "rotateY(90deg)",
-  },
-
-  getWallPositionProps: (side: WallSide) => {
-    if (side === "top") return { top: 0, left: 0, transformOrigin: "top center" };
-    if (side === "bottom") return { bottom: 0, left: 0, transformOrigin: "bottom center" };
-    if (side === "left") return { bottom: 0, left: 0, transformOrigin: "center left" };
-    if (side === "right") return { bottom: 0, right: 0, transformOrigin: "center right" };
-    return {};
-  },
-};
-
-/**
- * --------------------------------------------------------------------------
- * VISUAL LOGIC: Handles colors, borders, gradients, and masking for faces/walls
- * --------------------------------------------------------------------------
- */
-const VisualUtils = {
-  OUTER_BORDER: BORDERS.outer,
-
-  /** Determine border CSS based on neighbor state */
-  getBorderStyle: (state: NeighborState): string =>
-    state === NeighborState.edge ? VisualUtils.OUTER_BORDER : "none",
-
-  /** Compute edge highlight color */
-  computeEdgeColor: (
-    hasEdgeNeighbor: boolean,
-    aptId: string,
-    isHovered: boolean
-  ): string => {
-    if (!hasEdgeNeighbor) {
-      return "transparent";
-    }
-    if (!aptId) {
-      return COLORS.emptyFill;
-    }
-    return isHovered
-      ? COLORS.faceEdgeHighlightHover
-      : COLORS.faceEdgeHighlightDefault;
-  },
-
-  /** Generate gradient overlays for any face edges */
-  generateEdgeGradients: (
-    neighborState: NeighborMap,
-    edgeColor: string
-  ): string => {
-    const gradients: string[] = [];
-    if (neighborState.top === NeighborState.edge) {
-      gradients.push(
-        `linear-gradient(to bottom, ${edgeColor} 0%, transparent 100%)`
-      );
-    }
-    if (neighborState.right === NeighborState.edge) {
-      gradients.push(
-        `linear-gradient(to left, ${edgeColor} 0%, transparent 100%)`
-      );
-    }
-    if (neighborState.bottom === NeighborState.edge) {
-      gradients.push(
-        `linear-gradient(to top, ${edgeColor} 0%, transparent 100%)`
-      );
-    }
-    if (neighborState.left === NeighborState.edge) {
-      gradients.push(
-        `linear-gradient(to right, ${edgeColor} 0%, transparent 100%)`
-      );
-    }
-    return gradients.join(", ");
-  },
-
-  /** Create inline style for a face (top or bottom) */
-  createFaceStyle: (
-    neighborState: NeighborMap,
-    floorHeight: number,
-    aptId: string,
-    isHovered: boolean,
-    isTopFace: boolean
-  ): CSSProperties => {
-    const onEdge = hasNeighborOnEdge(neighborState);
-    const edgeColor = VisualUtils.computeEdgeColor(onEdge, aptId, isHovered);
-    const gradients = VisualUtils.generateEdgeGradients(neighborState, edgeColor);
-
-    const borderProps = {
-      borderTop: VisualUtils.getBorderStyle(neighborState.top),
-      borderRight: VisualUtils.getBorderStyle(neighborState.right),
-      borderBottom: VisualUtils.getBorderStyle(neighborState.bottom),
-      borderLeft: VisualUtils.getBorderStyle(neighborState.left),
-    };
-
-    if (isTopFace) {
-      return {
-        transform: TransformUtils.getFaceTransform(floorHeight),
-        opacity: 1,
+        position: 'absolute',
         top: 0,
         left: 0,
-        backgroundImage: gradients,
-        backgroundBlendMode: "overlay",
-        ...borderProps,
-      };
-    }
-
-    // Bottom face: solid translucent cyan + same gradients for edge overlay
-    return {
-      opacity: 1,
-      top: 0,
-      left: 0,
-      backgroundImage: gradients,
-      backgroundBlendMode: "overlay",
-      ...borderProps,
-    };
-  },
-
-  /** Compute inline style for a wall */
-  computeWallStyle: (
-    side: WallSide,
-    neighborState: NeighborMap,
-    floorHeight: number,
-    aptId: string,
-    isHovered: boolean
-  ): CSSProperties => {
-    const outWallState = neighborState[side];
-
-    // For each wall, these are the two “in-wall” neighbors we care about:
-    const linkedSides = {
-      top: ["left", "right"],
-      bottom: ["left", "right"],
-      left: ["bottom", "top"],
-      right: ["bottom", "top"],
-    } as const;
-
-    const [firstIn, secondIn] = linkedSides[side];
-    const isOutEdge = outWallState === NeighborState.edge;
-    const isInEdge =
-      neighborState[firstIn] === NeighborState.edge ||
-      neighborState[secondIn] === NeighborState.edge;
-
-    // Determine colors based on aptId + hover
-    const baseColor = !aptId
-      ? COLORS.emptyFill
-      : isHovered
-      ? COLORS.wallBaseHover
-      : COLORS.wallBaseDefault;
-    const innerColor = !aptId
-      ? COLORS.emptyFill
-      : isHovered
-      ? COLORS.wallBaseHover
-      : COLORS.wallInnerDefault;
-
-    let backgroundColor = "transparent";
-    let maskImage: string | undefined;
-    let webkitMaskImage: string | undefined;
-
-    if (isInEdge && !isOutEdge) {
-      backgroundColor = innerColor;
-
-      // Decide gradient‐direction by looking at which of the two “in‐wall” neighbors is an edge
-      let direction: string;
-      if (side === "top" || side === "bottom") {
-        // “Top” and “Bottom” walls are horizontal strips → gradients go left ↔ right
-        // If the left neighbor is an edge, gradient should be “to right”; else “to left”
-        direction =
-          neighborState.left === NeighborState.edge ? "to right" : "to left";
-      } else {
-        // “Left” and “Right” walls are vertical strips → gradients go up ↔ down
-        // If the top neighbor is an edge, gradient should be “to bottom”; else “to top”
-        direction =
-          neighborState.top === NeighborState.edge ? "to bottom" : "to top";
-      }
-
-      maskImage = `linear-gradient(${direction}, ${COLORS.maskGradientStart}, ${COLORS.maskGradientEnd})`;
-      webkitMaskImage = maskImage;
-    } else if (isOutEdge) {
-      backgroundColor = baseColor;
-    }
-
-    const borderBorder = (state: NeighborState) =>
-      state === NeighborState.edge || state !== NeighborState.linked
-        ? VisualUtils.OUTER_BORDER
-        : "none";
-
-    return {
-  width:
-    side === "left" || side === "right"
-      ? `calc(${floorHeight}px + 1px)`
-      : "calc(100% + 1px)",
-  height:
-    side === "top" || side === "bottom"
-      ? `calc(${floorHeight}px + 1px)`
-      : "calc(100% + 1px)",
-      transform: TransformUtils.getWallTransform[side](),
-      opacity: 1,
-      backfaceVisibility: "hidden",
-
-      // Adjust borders so that walls touching an edge always use OUTER_BORDER
-      borderTop:
-        side === "bottom"
-          ? VisualUtils.OUTER_BORDER
-          : borderBorder(neighborState.top),
-      borderBottom:
-        side === "left"
-          ? VisualUtils.OUTER_BORDER
-          : borderBorder(neighborState.bottom),
-      borderLeft:
-        side === "right"
-          ? VisualUtils.OUTER_BORDER
-          : borderBorder(neighborState.left),
-      borderRight:
-        side === "top"
-          ? VisualUtils.OUTER_BORDER
-          : borderBorder(neighborState.right),
-
-      backgroundColor,
-      maskImage,
-      WebkitMaskImage: webkitMaskImage,
-      maskSize: "cover",
-      maskRepeat: "no-repeat",
-      maskPosition: "center",
-      backgroundBlendMode: "overlay",
-      ...TransformUtils.getWallPositionProps(side),
-    };
-  },
-};
-
-/** Reusable hover event props */
-const hoverEvents = (
-  aptId: string | null,
-  onHover: QuadrantProps["onHover"]
-) => ({
-  onMouseEnter: () => onHover(aptId),
-  onMouseLeave: () => onHover(null),
-});
-
-/**
- * Props shared by QuadrantFaces and QuadrantWalls.
- */
-interface QuadrantProps {
-  floorHeight: number;
-  aptId: string;
-  isHovered: boolean;
-  onHover: (aptId: string | null) => void;
-  neighborState: NeighborMap;
-  gradientEnabled?: boolean;
-}
-
-/**
- * Renders top and bottom faces of a quadrant, using separate transform and visual logic.
- */
-export const QuadrantFaces: React.FC<QuadrantProps> = ({
-  floorHeight,
-  aptId,
-  isHovered,
-  onHover,
-  neighborState,
-}) => {
-  return (
-    <div
-      className="w-full h-full absolute aspect-square"
-      style={{ transformStyle: "preserve-3d" }}
+        width: '100%',
+        height: '100%',
+        opacity,
+        minWidth: `${minWidth}px`,
+        minHeight: `${minHeight}px`,
+      }}
     >
-      {/* Top face */}
       <div
-        className="transition-colors duration-300 absolute w-full h-full bg-black"
-        style={VisualUtils.createFaceStyle(
-          neighborState,
-          floorHeight,
-          aptId,
-          isHovered,
-          true
-        )}
-        {...hoverEvents(aptId || null, onHover)}
+        ref={mountRef}
+        style={{
+          width: '100%',
+          height: '100%',
+          background: 'transparent',
+          pointerEvents: 'auto',
+          minWidth: `${minWidth}px`,
+          minHeight: `${minHeight}px`,
+        }}
       />
-
-      {/* Bottom face */}
-      <div
-        className="transition-colors duration-300 absolute w-full h-full bg-black"
-        style={VisualUtils.createFaceStyle(
-          neighborState,
-          floorHeight,
-          aptId,
-          isHovered,
-          false
-        )}
-        {...hoverEvents(aptId || null, onHover)}
-      />
-    </div>
-  );
-};
-
-/**
- * Renders walls of a quadrant; each wall uses transform logic from TransformUtils and visual logic from VisualUtils.
- */
-export const QuadrantWalls: React.FC<QuadrantProps> = ({
-  onHover,
-  floorHeight,
-  aptId,
-  isHovered,
-  neighborState,
-}) => {
-  if (!aptId) return null;
-
-  return (
-    <div
-      className="w-full h-full absolute aspect-square"
-      style={{ transformStyle: "preserve-3d" }}
-    >
-      {(["top", "bottom", "left", "right"] as const).map((side) =>
-        neighborState[side] !== NeighborState.linked ? (
-          <div
-            key={side}
-            className="transition-colors duration-300 absolute"
-            style={VisualUtils.computeWallStyle(
-              side,
-              neighborState,
-              floorHeight,
-              aptId,
-              isHovered
-            )}
-            {...hoverEvents(aptId || null, onHover)}
-          />
-        ) : null
-      )}
     </div>
   );
 };

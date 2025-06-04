@@ -1,9 +1,9 @@
-import Floor from "./Floor";
+import { FloorData } from "../components/ModelViewer/Overlay";
 
 type Building = {
     id: string;
     name: string;
-    floors: Floor[];
+    floors: FloorData[];
 };
 
 export default Building;
