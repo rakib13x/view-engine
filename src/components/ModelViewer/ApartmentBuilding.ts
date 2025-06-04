@@ -25,7 +25,7 @@ import { FloorData } from "./Overlay";
 
 const xGridAxisSize = 8;
 const yGridAxisSize = 10;
-const baseHeight = 0.46;
+const baseHeight = 0.465;
 
 // Manually‐defined outlines for each apartment (grid‐units).
 // A1, A2, A3 belong to blockRow = 0 (y in [0,4))
