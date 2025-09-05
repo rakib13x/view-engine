@@ -393,21 +393,22 @@ export const Overlay3D: React.FC<Overlay3DProps> = ({
       }
     };
   }, [
-    floorsData,
-    rotationDeg,
-    tiltDeg,
-    fovDeg,
-    xOffset,
-    yOffset,
-    zOffset,
-    cellSize,
-    gridWidth,
-    gridHeight,
-    handleResize,
-    minWidth,
-    minHeight,
-    onApartmentHover,  // ← include in deps
-    onApartmentClick,  // ← include in deps
+    // Fix here
+    // floorsData,
+    // rotationDeg,
+    // tiltDeg,
+    // fovDeg,
+    // xOffset,
+    // yOffset,
+    // zOffset,
+    // cellSize,
+    // gridWidth,
+    // gridHeight,
+    // handleResize,
+    // minWidth,
+    // minHeight,
+    // onApartmentHover,  // ← include in deps
+    // onApartmentClick,  // ← include in deps
   ]);
 
   return (
